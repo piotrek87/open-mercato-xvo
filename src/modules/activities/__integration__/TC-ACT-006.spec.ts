@@ -1,16 +1,16 @@
 /**
  * TC-ACT-006 — UI: Activity Analytics page + /backend/customer-interactions redirect
  *
- * 1. /backend/activities/stats loads and renders the page title
+ * 1. /backend/activity-stats loads and renders the page title
  * 2. /backend/customer-interactions server-redirects to /backend/activities
  */
 import { test, expect } from '@playwright/test'
 import { login } from '@open-mercato/core/helpers/integration/auth'
 
 test.describe('TC-ACT-006 — UI: stats page loads + customer-interactions redirect', () => {
-  test('/backend/activities/stats renders the analytics page title', async ({ page }) => {
+  test('/backend/activity-stats renders the analytics page title', async ({ page }) => {
     await login(page, 'admin')
-    await page.goto('/backend/activities/stats', { waitUntil: 'domcontentloaded' })
+    await page.goto('/backend/activity-stats', { waitUntil: 'domcontentloaded' })
 
     // Page title or any KPI card label should be visible
     await expect(
