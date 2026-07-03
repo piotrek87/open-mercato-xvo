@@ -232,7 +232,12 @@ export default function Office365Page() {
     try {
       const r = await apiCall<{ authorizeUrl?: string; error?: string }>(
         `/api/communication_channels/oauth/${O365_PROVIDER_KEY}/initiate`,
-        { method: 'POST', body: JSON.stringify({}) },
+        // Return to THIS page after OAuth (default is the generic channels list, which
+        // looks empty right after connect: it shows only the office365_mail channel,
+        // provisioned asynchronously a moment later). Landing here re-runs the healing
+        // effect, which provisions the email channel immediately — the user sees the
+        // full connected state without a manual refresh.
+        { method: 'POST', body: JSON.stringify({ returnUrl: '/backend/profile/microsoft-365' }) },
       )
       if (r.result?.authorizeUrl) {
         // Remove the sibling email channel only once OAuth is actually starting, so the
