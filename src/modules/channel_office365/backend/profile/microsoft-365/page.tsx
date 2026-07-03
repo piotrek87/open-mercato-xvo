@@ -489,7 +489,10 @@ export default function Office365Page() {
     capability: 'calendar' | 'mail',
     enabled: boolean,
   ) {
-    setTogglingId(channelId)
+    // Scoped per capability (same convention as resettingId) — the card renders TWO
+    // toggle buttons (calendar + mail) and keying the pending state by channel id
+    // alone made BOTH show "Updating…" on a single click.
+    setTogglingId(`${channelId}:${capability}`)
     try {
       const r = await apiCall('/api/channel_office365/channel_office365/capabilities', {
         method: 'PATCH',
@@ -612,7 +615,11 @@ export default function Office365Page() {
             const mailCap = getMailCap(channel.id)
             const calendarEnabled = calCap?.enabled === true
             const mailEnabled = mailCap?.enabled === true
-            const isToggling = togglingId === channel.id
+            const togglingCalendar = togglingId === `${channel.id}:calendar`
+            const togglingMail = togglingId === `${channel.id}:mail`
+            // Any in-flight toggle still disables BOTH buttons (no concurrent capability
+            // mutations on one channel) — but only the clicked one shows "Updating…".
+            const isToggling = togglingCalendar || togglingMail
 
             return (
               <div key={channel.id} className="rounded-lg border p-4 space-y-3">
@@ -717,7 +724,7 @@ export default function Office365Page() {
                               : t('channel_office365.capability.calendar.enable', 'Enable Calendar Sync')}
                           >
                             <Calendar className="size-3.5 mr-1" />
-                            {isToggling
+                            {togglingCalendar
                               ? t('channel_office365.capability.calendar.updating', 'Updating…')
                               : calendarEnabled
                                 ? t('channel_office365.capability.calendar.disable', 'Disable')
@@ -815,7 +822,7 @@ export default function Office365Page() {
                               : t('channel_office365.capability.mail.enable', 'Enable Email Sync')}
                           >
                             <Mail className="size-3.5 mr-1" />
-                            {isToggling
+                            {togglingMail
                               ? t('channel_office365.capability.mail.updating', 'Updating…')
                               : mailEnabled
                                 ? t('channel_office365.capability.mail.disable', 'Disable')
