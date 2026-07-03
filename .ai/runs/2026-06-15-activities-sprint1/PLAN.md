@@ -11,18 +11,18 @@
 | Phase | Step | Title | Status | Commit |
 |-------|------|-------|--------|--------|
 | 1 | 1.1 | Run folder + execution plan | done | — |
-| 1 | 1.2 | Module scaffold (index, acl, setup, di, events, encryption, activity-types) | todo | — |
-| 1 | 1.3 | Entity + validators | todo | — |
-| 1 | 1.4 | Migration file | todo | — |
-| 1 | 1.5 | Register in src/modules.ts + yarn generate | todo | — |
-| 2 | 2.1 | API list + create route + openapi.ts | todo | — |
-| 2 | 2.2 | API single record routes (GET/PUT/DELETE) | todo | — |
-| 2 | 2.3 | Lifecycle routes (complete, cancel, reopen, restore) | todo | — |
-| 3 | 3.1 | Backend list page | todo | — |
-| 3 | 3.2 | ActivityTimeline widget component | todo | — |
-| 3 | 3.3 | Widget injection table | todo | — |
-| 4 | 4.1 | i18n translations (en.json) | todo | — |
-| 4 | 4.2 | Unit tests for validators + lifecycle state machine | todo | — |
+| 1 | 1.2 | Module scaffold (index, acl, setup, di, events, encryption, activity-types) | done | 0f6bf2e |
+| 1 | 1.3 | Entity + validators | done | f8dd62b |
+| 1 | 1.4 | Migration file | done | c96af11 |
+| 1 | 1.5 | Register in src/modules.ts + yarn generate | done | 115492d |
+| 2 | 2.1 | API list + create route + openapi.ts | done | fb0a883 |
+| 2 | 2.2 | API single record routes (GET/PUT/DELETE) | done | 9354616 |
+| 2 | 2.3 | Lifecycle routes (complete, cancel, reopen, restore) | done | 72d2c17 |
+| 3 | 3.1 | Backend list page | done | 411955d |
+| 3 | 3.2 | ActivityTimeline widget component | done | ba2851e |
+| 3 | 3.3 | Widget injection table | done | 5f99dbd |
+| 4 | 4.1 | i18n translations (en.json) | done | ea6bdf1 |
+| 4 | 4.2 | Unit tests for validators + lifecycle state machine | done | e3d472e |
 
 ## Goal
 

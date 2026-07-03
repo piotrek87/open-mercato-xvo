@@ -20,6 +20,26 @@ export async function DELETE(req: Request): Promise<Response> {
   const match = new URL(req.url).pathname.match(/\/channels\/([^/?#]+)/)
   const id = match?.[1]
 
+  {
+    // Fail-closed all-orgs guard — the core DELETE scopes its lookup by the session
+    // organization, so with orgId null it responds 404 and the UI showed an unhelpful
+    // generic "Failed to disconnect". Refuse up front with an actionable message.
+    // Deliberately OUTSIDE the try/catch below: this must block, not fall through.
+    const auth = await getAuthFromRequest(req)
+    if (auth?.tenantId && !auth.orgId) {
+      return NextResponse.json(
+        {
+          error: translate(
+            'channel_office365.errors.selectOrganization',
+            'You are in "All organizations" mode. Select a specific organization to manage your Microsoft 365 connection.',
+          ),
+          code: 'select_organization',
+        },
+        { status: 409 },
+      )
+    }
+  }
+
   if (id) {
     try {
       const auth = await getAuthFromRequest(req)

@@ -230,19 +230,24 @@ export default function Office365Page() {
   async function handleConnect() {
     setConnecting(true)
     try {
-      // Remove the sibling email channel before (re-)connecting so the framework's
-      // mailbox_already_connected guard does not block the OAuth callback.
-      // The email channel is re-provisioned automatically after successful OAuth.
-      if (emailChannel) {
-        await apiCall(`/api/communication_channels/channels/${emailChannel.id}`, { method: 'DELETE' }).catch(() => {})
-      }
-
-      const r = await apiCall<{ authorizeUrl: string }>(
+      const r = await apiCall<{ authorizeUrl?: string; error?: string }>(
         `/api/communication_channels/oauth/${O365_PROVIDER_KEY}/initiate`,
         { method: 'POST', body: JSON.stringify({}) },
       )
       if (r.result?.authorizeUrl) {
+        // Remove the sibling email channel only once OAuth is actually starting, so the
+        // framework's mailbox_already_connected guard does not block the OAuth callback.
+        // The email channel is re-provisioned automatically after successful OAuth.
+        // (Ordered AFTER initiate: if initiate refuses — e.g. select_organization in
+        // all-orgs mode — nothing destructive has happened yet.)
+        if (emailChannel) {
+          await apiCall(`/api/communication_channels/channels/${emailChannel.id}`, { method: 'DELETE' }).catch(() => {})
+        }
         window.location.href = r.result.authorizeUrl
+      } else if (typeof r.result?.error === 'string' && r.result.error) {
+        // Guards return a translated, human-readable reason (e.g. the all-orgs
+        // "select a specific organization" refusal) — surface it verbatim.
+        flash(r.result.error, 'error')
       } else {
         flash(t('channel_office365.connect.error', 'Could not start OAuth flow'), 'error')
       }
@@ -262,7 +267,7 @@ export default function Office365Page() {
       : t('channel_office365.disconnect.confirm', 'Disconnect Microsoft 365? All sync will stop.')
     if (!confirm(confirmMessage)) return
     try {
-      const r = await apiCall(`/api/communication_channels/channels/${channelId}`, { method: 'DELETE' })
+      const r = await apiCall<{ error?: string }>(`/api/communication_channels/channels/${channelId}`, { method: 'DELETE' })
       if (r.ok) {
         // Cascade: deactivate sibling email channel (office365_mail) if provisioned
         if (emailChannel) {
@@ -272,6 +277,10 @@ export default function Office365Page() {
         }
         flash(t('channel_office365.disconnect.success', 'Microsoft 365 disconnected'), 'success')
         void refetch()
+      } else if (typeof r.result?.error === 'string' && r.result.error) {
+        // Guards return a translated, human-readable reason (e.g. the all-orgs
+        // "select a specific organization" refusal) — surface it verbatim.
+        flash(r.result.error, 'error')
       } else {
         flash(t('channel_office365.disconnect.error', 'Failed to disconnect'), 'error')
       }

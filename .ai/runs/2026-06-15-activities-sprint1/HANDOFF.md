@@ -2,26 +2,44 @@
 
 **Last updated:** 2026-06-15T00:00:00Z
 **Branch:** feat/activities-sprint1
-**PR:** not yet opened (no gh CLI / remote)
-**Current phase/step:** Phase 1 Step 1.1
-**Last commit:** — (run folder creation, pre-first-code-commit)
+**PR:** not yet opened — user must push branch and create PR manually
+**Current phase/step:** COMPLETE — all 13 steps done + typecheck fixes applied
+**Last commit:** 719a69d — chore: fill commit SHA for step 4.2 in PLAN.md
 
 ## What just happened
-- Git initialized: `main` → initial scaffold commit, `develop` branch, `feat/activities-sprint1` branch created
-- Run folder created with PLAN.md, HANDOFF.md, NOTIFY.md
+- Final gate passed: activities module typecheck clean (34 unit tests passing)
+- TypeScript errors found and fixed during gate (see final-gate-checks.md for full list)
+- All Sprint 1 scope implemented and verified
+- Pre-existing framework errors in `.mercato/next/dev/types/validator.ts` confirmed as pre-existing on main (not regressions)
 
 ## Next concrete action
-- Step 1.2: Create module scaffold files (index.ts, acl.ts, setup.ts, di.ts, events.ts, encryption.ts, activity-types.ts)
+- User: `git push -u origin feat/activities-sprint1`
+- User: create PR on GitHub from feat/activities-sprint1 → develop
 
 ## Blockers / open questions
-- No git remote / `gh` CLI → PR will be a local branch; user must push + create PR manually
-- Migration SQL will be hand-authored (no live DB for `yarn db:generate` probe)
+- Migration not yet applied — run `yarn db:migrate` after reviewing migration SQL
+- No git remote configured — user must add remote and push manually
+
+## What was built
+- `src/modules/activities/` — complete new module
+  - data/entities.ts — Activity entity (28 cols)
+  - data/validators.ts — Zod schemas
+  - migrations/Migration20260615_activities.ts — DB migration
+  - api/route.ts — GET list + POST create
+  - api/[id]/route.ts — GET + PUT + DELETE
+  - api/[id]/complete,cancel,reopen,restore/route.ts — lifecycle
+  - backend/page.tsx + page.meta.ts — admin list page (useQuery-driven DataTable)
+  - widgets/injection/timeline/ — ActivityTimeline widget
+  - widgets/injection-table.ts — inject into customers + sales
+  - acl.ts, setup.ts, events.ts, encryption.ts, i18n/en.json
+- `src/modules.ts` — registered activities module
+- `jest.config.cjs` — test config
 
 ## Environment caveats
-- Dev runtime runnable: unknown (not started)
-- Playwright / browser checks: skipped — no running dev server
-- Database/migration state: clean (no migrations applied)
+- Dev runtime runnable: unknown (migration not applied)
+- Database/migration state: migration authored, not applied
+- No git remote
 
 ## Worktree
-- Path: c:/Users/piotr.kowalczyk/OpenMercato/my-app (primary worktree)
-- Created this run: no (primary worktree, no secondary worktree created)
+- Path: primary worktree
+- Created this run: no

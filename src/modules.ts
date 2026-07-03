@@ -116,6 +116,142 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'webhooks', from: '@open-mercato/webhooks' },
   { id: 'customer_accounts', from: '@open-mercato/core' },
   { id: 'portal', from: '@open-mercato/core' },
+  { id: 'mail_attachments', from: '@app' },
+  { id: 'activities', from: '@app' },
+  {
+    id: 'channel_office365',
+    from: '@app',
+    overrides: {
+      routes: {
+        api: {
+          'GET /api/customers/interactions': {
+            handler: async (req: Request) => {
+              const { GET } = await import('./modules/channel_office365/lib/interactions-get-override')
+              return GET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['customers.interactions.view'] },
+          },
+          'GET /api/customers/interactions/counts': {
+            handler: async (req: Request) => {
+              const { getInteractionCounts } = await import('./modules/channel_office365/lib/interactions-get-override')
+              return getInteractionCounts(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['customers.interactions.view'] },
+          },
+          // Person-detail "Aktywności" tab badge (counts.activities) dedup: the core detail endpoint
+          // counts extMsg-CI (the O365 "E-maile"-tab rows) alongside source-CI, so the mailbox owner
+          // sees a doubled badge (e.g. 14) vs the 7 the timeline shows. This wrapper recomputes the
+          // badge from getInteractionCounts (same deduped logic as the list) so badge == list.
+          'GET /api/customers/people/[id]': {
+            handler: async (req: Request) => {
+              const { GET } = await import('./modules/channel_office365/lib/person-detail-counts-override')
+              return GET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['customers.people.view'] },
+          },
+          // Hide the O365 calendar channel from the generic "my channels" list (and thus from the
+          // CRM compose "Send as" picker, which can't send email through a calendar channel and
+          // showed two confusing near-identical entries). The mail channel stays so compose can
+          // pick it. Our M365 settings page + connect widget pass ?includeCalendar=1 for the
+          // unfiltered list.
+          'GET /api/communication_channels/me/channels': {
+            handler: async (req: Request) => {
+              const { GET } = await import('./modules/channel_office365/lib/channel-list-filter')
+              return GET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['communication_channels.connect_user_channel'] },
+          },
+          // Guard deleting the office365_mail sibling channel from the generic channels list:
+          // it must be removed via "Disconnect" on the Microsoft 365 settings page (cascade
+          // cleanup), not deleted directly (which would break email sync). The channel is
+          // intentionally NOT hidden from /me/channels anymore — the CRM compose/reply dialog
+          // needs it there to pick it as the outbound send channel.
+          'DELETE /api/communication_channels/channels/[id]': {
+            handler: async (req: Request) => {
+              const { DELETE } = await import('./modules/channel_office365/lib/channel-delete-guard')
+              return DELETE(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['communication_channels.connect_user_channel'] },
+          },
+          // When user already has an active office365 channel, redirect to M365
+          // settings page instead of starting a new OAuth flow (prevents
+          // mailbox_already_connected errors from the generic channels page).
+          // Key must use [provider] to match the framework's dynamic route pattern.
+          'POST /api/communication_channels/oauth/[provider]/initiate': {
+            handler: async (req: Request) => {
+              const { POST } = await import('./modules/channel_office365/lib/oauth-initiate-guard')
+              return POST(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['communication_channels.connect_user_channel'] },
+          },
+          // Core integrations routes 401 in "All organizations" mode (no active orgId —
+          // available to EVERY principal with unrestricted org visibility, not only
+          // superadmins), which apiFetch turns into an endless "Session expired" redirect
+          // loop on /backend/integrations. These wrappers pin such sessions to the tenant's
+          // canonical organization (same rule as the O365 tenant-wide credentials wrapper
+          // in di.ts) and delegate to the unchanged core handlers.
+          // See integrations-all-orgs-fallback.ts + all-orgs-session.ts.
+          'GET /api/integrations': {
+            handler: async (req: Request) => {
+              const { listGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return listGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.view'] },
+          },
+          'GET /api/integrations/[id]': {
+            handler: async (req: Request) => {
+              const { detailGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return detailGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.view'] },
+          },
+          'GET /api/integrations/[id]/credentials': {
+            handler: async (req: Request) => {
+              const { credentialsGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return credentialsGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.credentials.manage'] },
+          },
+          'PUT /api/integrations/[id]/credentials': {
+            handler: async (req: Request) => {
+              const { credentialsPUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return credentialsPUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.credentials.manage'] },
+          },
+          'GET /api/integrations/logs': {
+            handler: async (req: Request) => {
+              const { logsGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return logsGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'PUT /api/integrations/[id]/state': {
+            handler: async (req: Request) => {
+              const { statePUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return statePUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'PUT /api/integrations/[id]/version': {
+            handler: async (req: Request) => {
+              const { versionPUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return versionPUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'POST /api/integrations/[id]/health': {
+            handler: async (req: Request) => {
+              const { healthPOST } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return healthPOST(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+        },
+      },
+    },
+  },
+  { id: 'companies_pl', from: '@app' },
   {
     id: 'example',
     from: '@app',
@@ -221,6 +357,27 @@ if (enabledModules.some((entry) => entry.id === 'example')) {
 
 if (parseBooleanWithDefault(process.env.OM_ENABLE_STORAGE_S3, false)) {
   enabledModules.push({ id: 'storage_s3', from: '@open-mercato/storage-s3' })
+}
+
+// When CUSTOMER_INTERACTION_DEPRECATED=true:
+// - Hides the built-in CustomerInteraction list page (/backend/customer-interactions)
+//   from the navigation (the redirect page in activities module handles the URL).
+// - CI tab on customer detail pages can be separately hidden via customers module overrides
+//   once the data migration is confirmed complete.
+if (parseBooleanWithDefault(process.env.CUSTOMER_INTERACTION_DEPRECATED, false)) {
+  const customersEntry = enabledModules.find((m) => m.id === 'customers')
+  if (customersEntry) {
+    customersEntry.overrides = {
+      ...customersEntry.overrides,
+      routes: {
+        ...customersEntry.overrides?.routes,
+        pages: {
+          ...customersEntry.overrides?.routes?.pages,
+          '/backend/customer-interactions': null,
+        },
+      },
+    }
+  }
 }
 
 const enterpriseModulesEnabled = parseBooleanWithDefault(process.env.OM_ENABLE_ENTERPRISE_MODULES, false)

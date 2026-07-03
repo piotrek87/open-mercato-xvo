@@ -26,6 +26,19 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  // All-orgs guard: the provisioner ALIGNS the mail channel's organizationId with the
+  // session org (see email-channel-provisioner.ts). With orgId null (superadmin in
+  // "All organizations" mode) the settings page's healing effect would silently
+  // RE-POINT the user's existing mail channel to organization_id NULL, orphaning it
+  // for every concrete-org lookup (observed live on local dev, 2026-07-03). Refuse
+  // instead — the healing caller treats this as a non-fatal no-op.
+  if (!auth.orgId) {
+    return NextResponse.json(
+      { error: 'select_organization', message: 'Select a specific organization to manage the Microsoft 365 connection' },
+      { status: 409 },
+    )
+  }
+
   const container = await createRequestContainer()
   const em = (container.resolve('em') as EntityManager).fork()
 
@@ -87,6 +100,7 @@ export const openApi: OpenApiRouteDoc = {
           }),
         },
         { status: 401, description: 'Unauthorized' },
+        { status: 409, description: 'Session has no active organization ("All organizations" mode) — select one first' },
         { status: 422, description: 'No calendar channel found — M365 not connected' },
       ],
     },

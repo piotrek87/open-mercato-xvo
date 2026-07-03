@@ -230,19 +230,24 @@ export async function syncChannel(
         console.info(
           `[channel_office365:calendar-sync] healed ${healed.length} mail channel(s) from requires_reauth → connected after token refresh`,
         )
+      }
 
-        // Clear the stale "requires re-auth" notification(s) for the healed
-        // channel(s). Without this the notification lingers in the feed and the
-        // toast re-fires on every login/refresh even though the channel is now
-        // healthy: /api/notifications filters on status (returns anything not
-        // 'dismissed', INCLUDING 'read'), and the toast dispatcher's dedup is
-        // in-memory so it re-runs after each reload. The notification is keyed to
-        // the channel via source_entity_id (= channel id); flip the `status`
-        // column to 'dismissed' (dismissed_at alone is not enough — the feed
-        // filters on status).
+      // Clear stale "requires re-auth" notifications for every mail channel that is
+      // currently connected — not just the ones healed in THIS tick above. A mail
+      // channel can also self-heal outside this worker (e.g. a successful outbound
+      // send resets channel.status directly in core's deliver-outbound-message.js),
+      // which leaves the notification behind because nothing else clears it. Without
+      // this the notification lingers in the feed and the toast re-fires on every
+      // login/refresh even though the channel is now healthy: /api/notifications
+      // filters on status (returns anything not 'dismissed', INCLUDING 'read'), and
+      // the toast dispatcher's dedup is in-memory so it re-runs after each reload.
+      // The notification is keyed to the channel via source_entity_id (= channel id);
+      // flip the `status` column to 'dismissed' (dismissed_at alone is not enough —
+      // the feed filters on status).
+      const healthyIds = mailChannels.filter((mc) => mc.status === 'connected').map((mc) => mc.id)
+      if (healthyIds.length > 0) {
         try {
-          const healedIds = healed.map((mc) => mc.id)
-          const placeholders = healedIds.map(() => '?').join(', ')
+          const placeholders = healthyIds.map(() => '?').join(', ')
           await em.getConnection().execute(
             `UPDATE notifications
              SET status = 'dismissed',
@@ -251,11 +256,11 @@ export async function syncChannel(
              WHERE type = 'communication_channels.channel.requires_reauth'
                AND source_entity_id IN (${placeholders})
                AND status <> 'dismissed'`,
-            healedIds,
+            healthyIds,
           )
         } catch (notifErr) {
           console.warn(
-            `[channel_office365:calendar-sync] failed to dismiss reauth notification(s) after heal:`,
+            `[channel_office365:calendar-sync] failed to dismiss reauth notification(s) for healthy mail channel(s):`,
             notifErr instanceof Error ? notifErr.message : notifErr,
           )
         }

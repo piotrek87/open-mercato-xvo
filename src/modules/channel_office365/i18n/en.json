@@ -10,6 +10,7 @@
   "channel_office365.connect.connecting": "Connecting…",
   "channel_office365.connect.manage": "Manage Microsoft 365",
   "channel_office365.connect.error": "Could not start OAuth flow",
+  "channel_office365.errors.selectOrganization": "You are in \"All organizations\" mode. Select a specific organization to manage your Microsoft 365 connection.",
   "channel_office365.disconnect.button": "Disconnect",
   "channel_office365.disconnect.confirm": "Disconnect Microsoft 365? All sync will stop.",
   "channel_office365.disconnect.success": "Microsoft 365 disconnected",
