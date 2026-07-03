@@ -227,10 +227,13 @@ async function createMissingMailActivitiesFromHub(
 
   // Mailbox owner = the staff user who connected this org's O365 mail channel. Stamping it (as the
   // live linker does) makes the backfilled activity count under that user in the leaderboard.
+  // deletedAt filter is essential: after a disconnect/reconnect cycle the org can hold soft-deleted
+  // channels of OTHER users — matching one of those stamped a foreign owner (seen live on beta).
   const channel = await em.findOne(CommunicationChannel, {
     providerKey: O365_MAIL_PROVIDER_KEY,
     tenantId,
     organizationId,
+    deletedAt: null,
   })
   const ownerUserId = channel?.userId ?? null
 
@@ -339,10 +342,13 @@ export async function backfillO365HistoryForPerson(
   // threads tab reads. Independent of the Activity/source-CI work below (those drive "Aktywności"),
   // and runs regardless of whether any Activity exists. Non-fatal — never block the rest.
   try {
+    // deletedAt filter: see createMissingMailActivitiesFromHub — a soft-deleted channel of another
+    // user must never decide the private-visibility author of the E-maile thread rows.
     const mailChannel = await em.findOne(CommunicationChannel, {
       providerKey: O365_MAIL_PROVIDER_KEY,
       tenantId,
       organizationId,
+      deletedAt: null,
     })
     const emailThreadCis = await createPersonEmailInteractionsFromHub(
       em, scope, personId, email, mailChannel?.userId ?? null, now,
