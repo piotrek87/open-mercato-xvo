@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAuthFromRequest } from '@open-mercato/shared/lib/auth/server'
 import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
+import { resolveTranslations } from '@open-mercato/shared/lib/i18n/server'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { CommunicationChannel } from '@open-mercato/core/modules/communication_channels/data/entities'
 import { O365_PROVIDER_KEY, O365_MAIL_PROVIDER_KEY } from './credentials'
@@ -11,9 +12,15 @@ import { O365_PROVIDER_KEY, O365_MAIL_PROVIDER_KEY } from './credentials'
  * For non-office365 providers: delegates immediately to the framework handler.
  *
  * For office365:
- *  1. If user already has an active office365 channel → redirect to M365 settings
+ *  1. If the session is in "All organizations" mode (no active orgId) → refuse with
+ *     `select_organization` BEFORE any side effect. Without this, the stale-cleanup
+ *     below would soft-delete the user's HEALTHY connected channels (they live under
+ *     a concrete org, so they never match `activeConnected` when sessionOrgId is
+ *     null), and the OAuth callback would then create an orphaned channel with
+ *     organization_id NULL plus a token row keyed to a bogus org (= tenantId).
+ *  2. If user already has an active office365 channel → redirect to M365 settings
  *     (avoids mailbox_already_connected from the generic channels page).
- *  2. If not connected → soft-delete any stale office365_mail sibling channel
+ *  3. If not connected → soft-delete any stale office365_mail sibling channel
  *     (it shares the external email address; leaving it causes the OAuth callback
  *     to return mailbox_already_connected), then delegate to the framework handler.
  *
@@ -31,6 +38,25 @@ export async function POST(req: Request): Promise<Response> {
   // Only guard office365 — pass through everything else unchanged
   if (provider !== O365_PROVIDER_KEY) {
     return delegateToFramework(req, provider)
+  }
+
+  {
+    // Fail-closed all-orgs guard (see point 1 above). Deliberately OUTSIDE the
+    // try/catch below: this must block, not "fall through on error".
+    const auth = await getAuthFromRequest(req)
+    if (auth?.tenantId && !auth.orgId) {
+      const { translate } = await resolveTranslations()
+      return NextResponse.json(
+        {
+          error: translate(
+            'channel_office365.errors.selectOrganization',
+            'You are in "All organizations" mode. Select a specific organization to manage your Microsoft 365 connection.',
+          ),
+          code: 'select_organization',
+        },
+        { status: 409 },
+      )
+    }
   }
 
   try {

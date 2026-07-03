@@ -184,6 +184,69 @@ export const enabledModules: ModuleEntry[] = [
             },
             metadata: { requireAuth: true, requireFeatures: ['communication_channels.connect_user_channel'] },
           },
+          // Core integrations routes 401 in "All organizations" mode (no active orgId —
+          // available to EVERY principal with unrestricted org visibility, not only
+          // superadmins), which apiFetch turns into an endless "Session expired" redirect
+          // loop on /backend/integrations. These wrappers pin such sessions to the tenant's
+          // canonical organization (same rule as the O365 tenant-wide credentials wrapper
+          // in di.ts) and delegate to the unchanged core handlers.
+          // See integrations-all-orgs-fallback.ts + all-orgs-session.ts.
+          'GET /api/integrations': {
+            handler: async (req: Request) => {
+              const { listGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return listGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.view'] },
+          },
+          'GET /api/integrations/[id]': {
+            handler: async (req: Request) => {
+              const { detailGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return detailGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.view'] },
+          },
+          'GET /api/integrations/[id]/credentials': {
+            handler: async (req: Request) => {
+              const { credentialsGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return credentialsGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.credentials.manage'] },
+          },
+          'PUT /api/integrations/[id]/credentials': {
+            handler: async (req: Request) => {
+              const { credentialsPUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return credentialsPUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.credentials.manage'] },
+          },
+          'GET /api/integrations/logs': {
+            handler: async (req: Request) => {
+              const { logsGET } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return logsGET(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'PUT /api/integrations/[id]/state': {
+            handler: async (req: Request) => {
+              const { statePUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return statePUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'PUT /api/integrations/[id]/version': {
+            handler: async (req: Request) => {
+              const { versionPUT } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return versionPUT(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
+          'POST /api/integrations/[id]/health': {
+            handler: async (req: Request) => {
+              const { healthPOST } = await import('./modules/channel_office365/lib/integrations-all-orgs-fallback')
+              return healthPOST(req)
+            },
+            metadata: { requireAuth: true, requireFeatures: ['integrations.manage'] },
+          },
         },
       },
     },
