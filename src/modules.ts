@@ -184,6 +184,21 @@ export const enabledModules: ModuleEntry[] = [
             },
             metadata: { requireAuth: true, requireFeatures: ['communication_channels.connect_user_channel'] },
           },
+          // The core OAuth callback builds its final browser redirect from the RAW
+          // request origin — behind a reverse proxy that's the container-internal
+          // address (seen live on beta: localhost:3000), bouncing the user off the
+          // site after a SUCCESSFUL connect. This wrapper re-points only the Location
+          // origin to the canonical one (toAbsoluteUrl/APP_URL), preserving the flash
+          // params and cookies. See oauth-callback-redirect-fix.ts.
+          'GET /api/communication_channels/oauth/[provider]/callback': {
+            handler: async (req: Request) => {
+              const { GET } = await import('./modules/channel_office365/lib/oauth-callback-redirect-fix')
+              return GET(req)
+            },
+            // Mirror core: no feature gate — the OAuth state cookie carries identity;
+            // the core handler itself verifies the session to bind the callback.
+            metadata: { GET: { requireAuth: true } },
+          },
           // Core integrations routes 401 in "All organizations" mode (no active orgId —
           // available to EVERY principal with unrestricted org visibility, not only
           // superadmins), which apiFetch turns into an endless "Session expired" redirect
