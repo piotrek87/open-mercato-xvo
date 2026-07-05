@@ -16,8 +16,13 @@ export const setup: ModuleSetupConfig = {
       'activities.manage',
       'activities.complete',
       'activities.cancel',
+      // Person/company detail resolves activity AUTHOR display names via
+      // GET /api/auth/users (core ActivitiesSection) — without this grant every
+      // employee visiting a contact with activities got an "Access denied:
+      // auth.users.list" toast. Read-only staff-name lookup, no user management.
+      'auth.users.list',
     ],
-    viewer: ['activities.view'],
+    viewer: ['activities.view', 'auth.users.list'],
   },
 }
 
