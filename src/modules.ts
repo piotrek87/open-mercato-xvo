@@ -9,6 +9,7 @@
 import { parseBooleanWithDefault } from '@open-mercato/shared/lib/boolean'
 import type { ModuleOverrides } from '@open-mercato/shared/modules/overrides'
 import { officialModuleEntries } from './official-modules.generated'
+import { salesReadAccessApiOverrides } from './lib/sales-read-access-overrides'
 
 export type ModuleEntry = {
   id: string
@@ -74,7 +75,15 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'audit_logs', from: '@open-mercato/core' },
   { id: 'attachments', from: '@open-mercato/core' },
   { id: 'catalog', from: '@open-mercato/core' },
-  { id: 'sales', from: '@open-mercato/core' },
+  {
+    id: 'sales',
+    from: '@open-mercato/core',
+    // Read/write split for config-dictionary GETs (statuses, methods, tax rates,
+    // channels…): core gates these reads behind *.manage, but the sales UI needs
+    // them just to render lists/details — employees with sales.orders.view got
+    // "Access denied" toasts. See src/lib/sales-read-access-overrides.ts.
+    overrides: { routes: { api: salesReadAccessApiOverrides } },
+  },
   { id: 'api_keys', from: '@open-mercato/core' },
   { id: 'dictionaries', from: '@open-mercato/core' },
   { id: 'content', from: '@open-mercato/content' },
