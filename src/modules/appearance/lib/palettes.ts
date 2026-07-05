@@ -59,7 +59,7 @@ export const PALETTES: PaletteDefinition[] = [
   {
     id: 'klarowny',
     nameKey: 'appearance.palette.klarowny.name',
-    nameFallback: 'Dla daltonistów',
+    nameFallback: 'Barwy bez barier',
     descriptionKey: 'appearance.palette.klarowny.desc',
     descriptionFallback:
       'Dla osób nierozróżniających barw — naukowa paleta Okabe-Ito (niebieski–pomarańcz zamiast czerwony–zielony), statusy rozróżnialne nawet w skali szarości.',
