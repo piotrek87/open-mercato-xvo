@@ -118,6 +118,9 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'portal', from: '@open-mercato/core' },
   { id: 'mail_attachments', from: '@app' },
   { id: 'activities', from: '@app' },
+  // User-selectable color palettes (token-level themes on top of light/dark mode)
+  // + the "Wygląd" profile page and its profile-dropdown menu entry.
+  { id: 'appearance', from: '@app' },
   {
     id: 'channel_office365',
     from: '@app',
