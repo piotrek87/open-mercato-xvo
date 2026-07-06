@@ -127,6 +127,11 @@ export const enabledModules: ModuleEntry[] = [
   { id: 'portal', from: '@open-mercato/core' },
   { id: 'mail_attachments', from: '@app' },
   { id: 'activities', from: '@app' },
+  // Module-neutral hardening migrations for the core query_index tables
+  // (search_tokens dedup UNIQUE index). Generic query_index fix, not O365-specific,
+  // so it lives here on main rather than in channel_office365. See the module's
+  // migrations/ for the root-cause writeup.
+  { id: 'query_index_guards', from: '@app' },
   // User-selectable color palettes (token-level themes on top of light/dark mode)
   // + the "Wygląd" profile page and its profile-dropdown menu entry.
   { id: 'appearance', from: '@app' },

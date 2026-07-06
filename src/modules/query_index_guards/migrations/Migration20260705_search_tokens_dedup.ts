@@ -3,13 +3,19 @@ import { Migration } from '@mikro-orm/migrations'
 /**
  * Harden the core `search_tokens` table against duplicate accumulation.
  *
+ * NOTE ON LOCATION: this is a generic `query_index` hardening guard, NOT an O365
+ * concern, so on `main` it lives in the module-neutral `query_index_guards` app
+ * module. (On the `integration/o365` branch the same migration historically sat in
+ * `channel_office365`, where the bloat was first diagnosed — the branches
+ * intentionally diverge on this file.)
+ *
  * Root cause (diagnosed 2026-07-05): the table grew to ~58M rows / 13 GB on the
  * local dev DB, and 99.7% of that was `messages:message` tokens — ~37.8k rows per
  * message. It was NOT organization/tenant scope drift: every duplicate shared the
  * same (organization_id, tenant_id). It was a WRITE RACE.
  *
- * A single O365 message write fans out into several near-simultaneous re-index
- * paths (the `query_index.upsert_one` subscriber runs `reindexSearchTokensForRecord`
+ * A single message write fans out into several near-simultaneous re-index paths
+ * (the `query_index.upsert_one` subscriber runs `reindexSearchTokensForRecord`
  * AND emits `search.index_record`, which re-runs the token strategy). Each path does
  * a DELETE-before-INSERT in its own transaction, but `search_tokens` has NO unique
  * constraint. At first-index there are no rows to lock, so under READ COMMITTED all
