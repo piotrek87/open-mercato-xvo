@@ -8,6 +8,49 @@ monorepo. Each item is written to be pasted as a GitHub issue as-is.
 Companion PR: the translations themselves (see `REPORT.md` in this directory) — 1319
 values across 19 dictionaries.
 
+## How to file this
+
+Repository: <https://github.com/open-mercato/open-mercato> — public, MIT, Issues enabled.
+`CONTRIBUTING.md` rules that apply here:
+
+- **Pull requests target `develop`** (`main` is release-ready; hotfixes only). Topic branches
+  named `feat/<name>`, `fix/<name>` or `chore/<name>`.
+- CI must be green, and the PR description should state the testing performed (lint, unit,
+  integration, CLI).
+- A CLA exists at `apps/docs/cla.md` — check it before the first PR.
+- Never touch `packages/enterprise/` — PRs modifying it cannot be accepted.
+- Significant changes want a spec under `.ai/specs/{YYYY-MM-DD}-{title}.md`.
+
+Suggested split — do **not** file one giant issue:
+
+| # | What | Type |
+|---|---|---|
+| 1 | CI check for locale values equal to English | issue + optional PR (script attached below) |
+| 2 | `packages/ui` / `shared` ship no dictionaries | issue |
+| 3 | `ProfileDropdown` ignores `localeLocked` | issue + one-line PR |
+| 4 | 35 locale-less date calls in `customers` | issue |
+| 5 | Forbidden-access toast blames a role | issue |
+| 6 | Widget metadata literals instead of i18n keys | issue |
+| 7 | `PhoneNumberField` defaults to US | issue |
+| 8 | Hardcoded `NEW` badge | issue + one-line PR |
+| 9 | Two-form pluralization breaks Slavic locales | issue |
+| 10 | Option labels: read accepts `{value,label}`, write rejects it | issue |
+| 11 | **Deals list stops filtering associations without an active org** | issue — file first, highest severity |
+| — | 1319 Polish translations | PR (`files/` in this directory) |
+
+With the `gh` CLI available (`winget install GitHub.cli && gh auth login`), each issue is:
+
+```bash
+gh issue create --repo open-mercato/open-mercato \
+  --title "<title line from the section below>" \
+  --body-file <(sed -n '/^## 11\./,/^---$/p' ISSUES.md)
+```
+
+Without `gh`, paste each section into the web form; the section bodies are already written as
+standalone issue text. For the translations PR, fork the repo, copy `files/**` over
+`packages/**` (see `REPORT.md` for the exact loop), branch as
+`chore/pl-translations`, and target `develop`.
+
 ---
 
 ## 1. No guard against locale values that are still the English source string
@@ -256,6 +299,58 @@ const customFieldOptionValueSchema = z.union([
 and make the field-definitions editor round-trip labels instead of flattening options to
 strings. Worth a test that saves a definition containing object options — the current gap
 would have been caught by one.
+
+---
+
+## 11. Deals list silently stops filtering associations in "All organizations" mode
+
+**Title:** `/api/customers/deals` ignores `personId` / `companyId` when the session has no active organization
+
+Not an i18n issue — found while verifying the Polish UI, and the most severe item here.
+
+`packages/core/src/modules/customers/api/deals/route.ts`:
+
+```ts
+const organizationId = ctx.auth?.orgId                                   // :404
+if (typeof tenantId === 'string' && typeof organizationId === 'string') { // :405
+  const matchedIds = await fetchDealIdsMatchingAssociations(em, organizationId, tenantId, selectedPersonIds, selectedCompanyIds)
+  intersectIds(matchedIds)
+}
+```
+
+`fetchDealIdsMatchingAssociations` (`:129`) hardcodes `organization_id = ?`, so the guard
+exists to satisfy it. But in **"All organizations"** mode `auth.orgId` is `null` — a mode the
+org switcher offers to every principal with unrestricted organization visibility, not only
+superadmins. The guard then fails and the association filter is **skipped entirely**, so the
+endpoint returns every deal in the tenant. Fail-open: the absence of an org scope removes a
+filter instead of tightening it.
+
+**Reproduction (clean install, seeded demo data):**
+1. Switch the org selector to "All organizations".
+2. Open any person who has no linked deals — e.g. a contact at a company with zero deals.
+3. Their "Deals" tab lists deals belonging to entirely different companies.
+
+Verified against the database: 6 deals linked to 3 companies (2 each); the person under test
+had 0 rows in `customer_deal_people` and their company 0 rows in `customer_deal_companies`,
+yet the tab rendered 3 deals from other accounts. The client is not at fault — 
+`components/detail/DealsSection.tsx:400` sets `personEntityId` correctly.
+
+**Impact.** A CRM user sees another account's commercial data (title, value, stage, close
+date, custom fields) on an unrelated contact record, and the counts on the tab are wrong.
+Tenant isolation still holds — this is cross-organization/cross-record within a tenant — but
+it silently misrepresents relationships, which is the core promise of a CRM.
+
+The same `ctx.auth?.orgId`-only pattern appears three times in this file (`:366`, `:376`,
+`:404`), so the tag and attention filters are affected the same way. Sibling routes already
+use the better accessor: `people/route.ts:231`, `companies/route.ts:226` and
+`comments/route.ts:146` all read `ctx.selectedOrganizationId ?? ctx.auth?.orgId ?? null`.
+
+**Fix:** prefer `ctx.selectedOrganizationId ?? ctx.auth?.orgId`, and when no organization can
+be resolved, still filter — scope `fetchDealIdsMatchingAssociations` by `tenant_id` alone
+(making the `organization_id` predicate conditional) instead of skipping the filter. An
+association filter that cannot be applied should return no rows, never all rows. Worth a
+regression test that requests `?personId=` with `orgId=null` and asserts the result is
+narrowed.
 
 ---
 
