@@ -1,0 +1,34 @@
+{
+  "_readme": [
+    "Keys whose translated value is DELIBERATELY identical to English, so that",
+    "`yarn i18n:untranslated` does not report them forever. Add a key here only",
+    "when the word really is the same in the target language (Status, SKU), when",
+    "it is a brand name, a language endonym, or a placeholder-only value.",
+    "Never add a key here just to silence the report."
+  ],
+  "pl": [
+    "app.metadata.title",
+    "app.page.dbStatus.label",
+    "app.page.logoAlt",
+    "app.page.title",
+    "app.title",
+    "appShell.productName",
+    "common.languages.polish",
+    "common.status",
+    "customers.deals.detail.fields.status",
+    "example.products.table.column.status",
+    "inbox_ops.edit_dialog.status",
+    "inbox_ops.list.filters.status",
+    "inbox_ops.list.status",
+    "inbox_ops.log.status",
+    "inbox_ops.preview.sku",
+    "inbox_ops.settings.language_de",
+    "inbox_ops.settings.language_en",
+    "inbox_ops.settings.language_es",
+    "inbox_ops.settings.language_pl",
+    "inbox_ops.settings.status",
+    "organizationSwitcher.tenantLabel",
+    "ui.dataTable.export.format.markdown",
+    "ui.forms.richtext.link"
+  ]
+}
