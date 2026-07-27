@@ -100,10 +100,16 @@ yarn i18n:seed-labels:apply    # write
 the seeders write English again. That is exactly why this is a script in the repo instead of
 a one-off `UPDATE`.
 
-Deliberately untouched: select **option values** (`at_risk`, `economic_buyer`). Those are
-stored values, not display text, and rewriting them would corrupt existing records — which
-also means option dropdowns still render English-derived labels until upstream adds option
-label support. Invariants left as-is: `NIP`/`KRS`/`REGON` (already Polish), brand names
+Deliberately untouched: select **option values** (`at_risk`, `economic_buyer`, 98 of them).
+The renderer *does* support `{ value, label }` (`shared/src/modules/entities/options.ts`), so
+Polish option labels are technically possible without touching stored values — but the write
+API only accepts `string | number` (`core/src/modules/entities/api/definitions.ts:652`), so a
+converted definition is data the API refuses to accept back, and editing that field in
+"Manage fields" would fail. The framework's own `example:todo / severity` already ships the
+object form, so the inconsistency is upstream's; filed as issue 10 in `.ai/upstream/`. Until
+it is fixed, these dropdowns show English-derived slugs by design decision, not oversight.
+
+Invariants left as-is: `NIP`/`KRS`/`REGON` (already Polish), brand names
 (Facebook, LinkedIn, Typeform, SaaS), words identical in Polish (Media, Lead, Bio, Model),
 and format hints (`RAM (GB)`, `Q1 2026`, `YYYY-MM-DD`).
 
