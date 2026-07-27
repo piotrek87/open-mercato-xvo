@@ -76,24 +76,37 @@ function findI18nDirs(dir, out = [], depth = 0) {
   return out
 }
 
-/** Keys this app already overrides through its own module dictionaries. */
-function loadOverrideKeys(locale) {
-  const overrides = new Map() // key -> module id that supplies it
+/**
+ * Values this app supplies through its own module dictionaries (which win over
+ * package dictionaries in the merge). Deliberately keeps EVERY value, including
+ * ones that would fail `isTranslatable`: a translation may legitimately be a
+ * single letter ("at" -> "w"), carry no ASCII letters at all ("Error" ->
+ * "Błąd"), or be empty when the wording moved into a sibling key. Coverage is
+ * decided by "differs from the English source", not by how the value looks.
+ */
+function loadOverrideValues(locale) {
+  const overrides = new Map() // key -> { module, value }
   if (!existsSync(APP_MODULES)) return overrides
   for (const moduleId of readdirSync(APP_MODULES)) {
     const path = join(APP_MODULES, moduleId, 'i18n', `${locale}.json`)
     if (!existsSync(path)) continue
     for (const [key, value] of Object.entries(readJson(path))) {
-      if (isTranslatable(value)) overrides.set(key, moduleId)
+      overrides.set(key, { module: moduleId, value })
     }
   }
   return overrides
 }
 
+/** True when an app module dictionary replaces the package's English value. */
+const isCovered = (overrides, key, english) => {
+  const hit = overrides.get(key)
+  return hit !== undefined && hit.value !== english
+}
+
 const allowlist = new Set(
   existsSync(ALLOWLIST) ? (readJson(ALLOWLIST)[LOCALE] ?? readJson(ALLOWLIST).keys ?? []) : [],
 )
-const overrides = loadOverrideKeys(LOCALE)
+const overrides = loadOverrideValues(LOCALE)
 
 // ---------------------------------------------------------------- app dictionary
 const appEn = readJson(join(APP_I18N, 'en.json'))
@@ -137,7 +150,7 @@ for (const dir of pkgDirs.sort()) {
     if (!isTranslatable(english)) continue
     if (!(key in target) || target[key] !== english) continue
     stubs++
-    if (overrides.has(key) || allowlist.has(key)) covered++
+    if (isCovered(overrides, key, english) || allowlist.has(key)) covered++
     else uncovered.push({ key, value: english, module: id })
   }
   pkgKeys += Object.keys(en).length
