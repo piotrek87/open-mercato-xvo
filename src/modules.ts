@@ -303,6 +303,11 @@ export const enabledModules: ModuleEntry[] = [
     },
   },
   { id: 'ratelimit_probe', from: '@app' },
+  // Polish-translation override layer for core modules — MUST stay last so its
+  // i18n/pl.json wins over every core module's (untranslated) pl.json in the
+  // dictionary merge. Carries only core keys whose PL value was missing.
+  // See src/modules/pl_overrides/index.ts.
+  { id: 'pl_overrides', from: '@app' },
 ]
 
 // Official modules activated via official-modules.json / official-modules.local.json
