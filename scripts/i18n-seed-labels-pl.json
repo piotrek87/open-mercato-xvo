@@ -16,6 +16,21 @@
     "economic_buyer): those are stored values, and rewriting them would corrupt data."
   ],
 
+  "pipelines": {
+    "Default Pipeline": "Domyślny lejek"
+  },
+
+  "pipelineStages": {
+    "Opportunity": "Szansa",
+    "Marketing Qualified Lead": "Lead kwalifikowany marketingowo (MQL)",
+    "Sales Qualified Lead": "Lead kwalifikowany sprzedażowo (SQL)",
+    "Offering": "Oferta",
+    "Negotiations": "Negocjacje",
+    "Win": "Wygrana",
+    "Loose": "Przegrana",
+    "Stalled": "Wstrzymana"
+  },
+
   "dictionaryLabels": {
     "activity_type::call": { "from": "Call", "to": "Telefon" },
     "activity_type::email": { "from": "Email", "to": "E-mail" },

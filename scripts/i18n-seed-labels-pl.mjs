@@ -75,6 +75,41 @@ async function run(label, sql, params) {
   return result.rowCount ?? 0
 }
 
+// ----------------------------------------------------- sales pipelines and stages
+// The deal detail stepper and the "Etapy lejka" settings page read these tables, not
+// the dictionary — pipelines and their stages are fully user-defined data (rename,
+// reorder, add your own, multiple pipelines), seeded in English by core.
+async function patchNamedRows(table, translations) {
+  console.log(`\n${table}.name`)
+  for (const [from, to] of Object.entries(translations)) {
+    const pending = await client.query(
+      `select count(*)::int as n from ${table} where name = $1`, [from],
+    )
+    const already = await client.query(
+      `select count(*)::int as n from ${table} where name = $1`, [to],
+    )
+    totalAlready += already.rows[0].n
+
+    if (pending.rows[0].n === 0) {
+      if (already.rows[0].n === 0) skipped.push(`${table}: "${from}" (no matching row)`)
+      continue
+    }
+    if (!APPLY) {
+      console.log(`  would update ${pending.rows[0].n}× "${from}" → "${to}"`)
+      totalChanged += pending.rows[0].n
+      continue
+    }
+    const n = await run(from,
+      `update ${table} set name = $2, updated_at = now() where name = $1`,
+      [from, to])
+    totalChanged += n
+    if (VERBOSE) console.log(`  ${n}× "${from}" → "${to}"`)
+  }
+}
+
+await patchNamedRows('customer_pipelines', map.pipelines ?? {})
+await patchNamedRows('customer_pipeline_stages', map.pipelineStages ?? {})
+
 // ------------------------------------------------------------ dictionary entries
 console.log('\ncustomer_dictionary_entries')
 for (const [id, entry] of Object.entries(map.dictionaryLabels)) {
