@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+/*
+ * Build an upstream contribution kit from this app's Polish override layer.
+ *
+ * src/modules/pl_overrides exists only because @open-mercato packages ship Polish
+ * dictionaries whose values are still English. That is a workaround: the right home
+ * for those 1300+ translations is the packages themselves, after which the override
+ * module can be deleted.
+ *
+ * This script attributes every override key back to the package dictionary it
+ * belongs to (by looking up which shipped i18n/en.json actually declares the key —
+ * never by guessing from the key prefix) and writes, per dictionary, a COMPLETE
+ * pl.json = the shipped file with our translations applied. Those files can be
+ * copied straight into an Open Mercato checkout, one commit per package or one for
+ * all of them.
+ *
+ * Output: .ai/upstream/<date>-om-pl-i18n/
+ *   files/<package-path>/pl.json   ← drop-in replacements
+ *   REPORT.md                      ← per-module counts + how to apply
+ *   unattributed.json              ← override keys no shipped dictionary declares
+ *
+ * Usage: node scripts/i18n-upstream-kit.mjs [--out <dir>] [--locale pl]
+ */
+import { readFileSync, readdirSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+
+const args = process.argv.slice(2)
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`)
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
+}
+
+const LOCALE = opt('locale', 'pl')
+const OUT = opt('out', `.ai/upstream/om-${LOCALE}-i18n`)
+const PKG_ROOT = 'node_modules/@open-mercato'
+const APP_MODULES = 'src/modules'
+
+const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'))
+const write = (p, body) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body, 'utf8') }
+
+function findI18nDirs(dir, out = [], depth = 0) {
+  if (depth > 7) return out
+  let entries = []
+  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return out }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const path = join(dir, entry.name)
+    if (entry.name === 'i18n' && existsSync(join(path, 'en.json'))) out.push(path)
+    else if (entry.name !== 'node_modules' && entry.name !== 'dist') findI18nDirs(path, out, depth + 1)
+  }
+  return out
+}
+
+// ------------------------------------------------- collect our override translations
+const ours = new Map() // key -> value
+for (const moduleId of existsSync(APP_MODULES) ? readdirSync(APP_MODULES) : []) {
+  const path = join(APP_MODULES, moduleId, 'i18n', `${LOCALE}.json`)
+  if (!existsSync(path)) continue
+  // Only the dedicated override layer carries package keys; app modules own their own.
+  if (!moduleId.endsWith('_overrides')) continue
+  for (const [key, value] of Object.entries(readJson(path))) ours.set(key, value)
+}
+if (ours.size === 0) {
+  console.error(`No override dictionary found (looked for ${APP_MODULES}/*_overrides/i18n/${LOCALE}.json).`)
+  process.exit(1)
+}
+
+// ------------------------------------------------------- attribute keys to packages
+const dirs = []
+for (const pkg of existsSync(PKG_ROOT) ? readdirSync(PKG_ROOT) : []) {
+  const src = join(PKG_ROOT, pkg, 'src')
+  if (existsSync(src) && statSync(src).isDirectory()) findI18nDirs(src, dirs)
+}
+
+const attributed = new Set()
+const rows = []
+let filesWritten = 0
+let valuesApplied = 0
+
+for (const dir of dirs.sort()) {
+  const en = readJson(join(dir, 'en.json'))
+  const targetPath = join(dir, `${LOCALE}.json`)
+  if (!existsSync(targetPath)) continue
+  const target = readJson(targetPath)
+
+  const patch = {}
+  for (const key of Object.keys(en)) {
+    if (!ours.has(key)) continue
+    attributed.add(key)
+    const ourValue = ours.get(key)
+    // Only propose a change where the package value is still the English source.
+    if (target[key] !== en[key] || ourValue === en[key]) continue
+    patch[key] = ourValue
+  }
+
+  const count = Object.keys(patch).length
+  if (count === 0) continue
+
+  const merged = { ...target, ...patch }
+  const relative = dir.replace(/\\/g, '/').replace(`${PKG_ROOT}/`, '')
+  write(join(OUT, 'files', relative, `${LOCALE}.json`), JSON.stringify(merged, null, 2) + '\n')
+  rows.push({ module: relative, keys: Object.keys(en).length, translated: count })
+  filesWritten++
+  valuesApplied += count
+}
+
+const unattributed = [...ours.keys()].filter((k) => !attributed.has(k)).sort()
+write(join(OUT, 'unattributed.json'), JSON.stringify(unattributed, null, 2) + '\n')
+
+// ------------------------------------------------------------------------- report
+rows.sort((a, b) => b.translated - a.translated)
+const table = [
+  '| Package dictionary | keys | values translated |',
+  '|---|---:|---:|',
+  ...rows.map((r) => `| \`${r.module}\` | ${r.keys} | ${r.translated} |`),
+].join('\n')
+
+write(join(OUT, 'REPORT.md'), `# Upstream kit — Polish (${LOCALE}) translations for @open-mercato
+
+Generated by \`scripts/i18n-upstream-kit.mjs\` from \`src/modules/pl_overrides\`
+against the installed package versions.
+
+- dictionaries touched: **${filesWritten}**
+- values translated: **${valuesApplied}**
+- override keys no shipped dictionary declares: **${unattributed.length}** (see \`unattributed.json\`)
+
+Every file under \`files/\` is a COMPLETE \`${LOCALE}.json\`: the shipped dictionary with
+our translations applied. Only keys whose shipped value was still the English source
+are touched — nothing already translated upstream is overwritten, and \`en.json\` is
+never modified.
+
+${table}
+
+## How to apply to an Open Mercato checkout
+
+\`\`\`bash
+# from the open-mercato repo root
+KIT=/path/to/my-app/${OUT}
+for f in $(cd "$KIT/files" && find . -name '${LOCALE}.json'); do
+  cp "$KIT/files/$f" "packages/\${f#./}"
+done
+git diff --stat        # expect ${filesWritten} files, ~${valuesApplied} changed values
+\`\`\`
+
+Note the path mapping: kit paths look like \`core/src/modules/customers/i18n\`, which is
+\`packages/core/src/modules/customers/i18n\` in the monorepo.
+
+## Suggested PR description
+
+Polish dictionaries for every module ship with a large share of values identical to the
+English source (measured on 0.6.6: 1574 of 13996 keys, 11.4%; \`de\` 19.3%, \`es\` 17.9% —
+no keys are missing, only values are untranslated). Nothing fails in that state: the key
+exists, no missing-translation warning fires, and the UI renders plausible English, so the
+gap is invisible to tooling and visible only to a Polish-speaking user.
+
+This PR fills in ${valuesApplied} of those values. Only \`${LOCALE}.json\` files change, and only
+keys whose value still equalled \`en.json\`. Remaining identical values are deliberate
+invariants (Status, SKU, brand names, technical codes, example placeholders).
+
+Suggested follow-up: a CI check that fails when a locale value equals the English source
+outside an explicit allowlist. Without it this debt regrows on every release — see the
+companion issue.
+`)
+
+console.log(`kit written to ${OUT}`)
+console.log(`  dictionaries: ${filesWritten}`)
+console.log(`  values:       ${valuesApplied}`)
+console.log(`  unattributed: ${unattributed.length}`)

@@ -1,0 +1,225 @@
+# Upstream issues for Open Mercato — found while making a Polish deployment complete
+
+Found on `@open-mercato/* 0.6.6` while pinning a standalone app to Polish for a customer
+demo. Ordered by impact. Every file reference points at the published package sources
+(`node_modules/@open-mercato/<pkg>/src/...`), which map to `packages/<pkg>/src/...` in the
+monorepo. Each item is written to be pasted as a GitHub issue as-is.
+
+Companion PR: the translations themselves (see `REPORT.md` in this directory) — 1319
+values across 19 dictionaries.
+
+---
+
+## 1. No guard against locale values that are still the English source string
+
+**Title:** i18n: add a CI check for locale values identical to `en.json` (1574 in `pl`, 2700 in `de`)
+
+Every module ships `pl/de/es` dictionaries with **zero missing keys**, but a large share of
+the *values* are still the English source. Measured across all 41 shipped dictionaries in
+0.6.6 (13 996 keys):
+
+| Locale | Values identical to English | Missing keys |
+|---|---|---|
+| `pl` | 1 574 (11.2%) | 0 |
+| `de` | 2 700 (19.3%) | 0 |
+| `es` | 2 512 (17.9%) | 0 |
+
+The gap is not spread evenly — it clusters by module age: `webhooks` 127/159 (80%),
+`data_sync` 72/123, `customer_accounts` 159/334, `integrations` 94/203, `customers`
+544/2782, `staff` 191/1160, `workflows` 166/1199, while `dashboards`, `notifications`,
+`translations`, `progress` and `shipping_carriers` are at zero. So a user of a
+CRM-centric deployment meets the untranslated cluster immediately and concludes the
+locale "does not work", even though 88.8% of `pl` is done.
+
+**Why it stays invisible.** When a feature adds keys, the English value is copied into the
+other locales so the key exists (otherwise the UI renders a raw key). After that nothing
+complains: the key is present, no missing-translation warning fires, tests pass, and the
+screen shows plausible English. The debt is undetectable by tooling and detectable only by
+a native speaker reading the UI — so it grows with every release.
+
+**Proposed fix:** a check that fails when `<locale>.json[key] === en.json[key]` for values
+that contain translatable words, with an explicit per-package allowlist for deliberate
+invariants (`Status`, `SKU`, brand names, technical codes, example placeholders) and
+automatic skipping of placeholder-only values (`{status}`). A working implementation is
+attached below — it is what we run in our app (`yarn i18n:untranslated`), and it reports
+0 uncovered after our override layer is applied, so the signal-to-noise ratio is usable.
+
+Suggested location: `scripts/i18n-check-untranslated.mjs`, wired into the same CI job as
+`i18n:check-hardcoded` / `i18n:check-values`.
+
+---
+
+## 2. `@open-mercato/ui` and `@open-mercato/shared` ship no dictionaries, so every app re-translates `ui.*`
+
+**Title:** i18n: `ui.*` keys have no package dictionary — every app must translate the shared UI itself
+
+`packages/ui` and `packages/shared` contain no `i18n/` directory. Their components call
+`t('ui.something', 'English fallback')`, so the only place those keys can be translated is
+the **app** dictionary — and `create-mercato-app` seeds `src/i18n/{pl,de,es}.json` with the
+English values.
+
+Consequence: every new Open Mercato app starts with a few hundred English strings in
+shared UI that no per-app work can avoid and no tooling flags. In our app it was 253 keys,
+covering things a user meets on the first screen: `ui.collapsible.fieldPlural` renders
+"· 5 fields" next to every form section, plus the entire advanced-filter operator list
+(`contains`, `is empty`, `greater than`, …), the column chooser, saved views, the wizard,
+and DataTable bulk actions.
+
+**Proposed fix (either):**
+- ship `packages/ui/src/i18n/<locale>.json` so shared-UI translations are maintained once
+  upstream and apps only override intentionally; or
+- translate the values in the `create-mercato-app` template dictionaries, so new apps at
+  least start correct.
+
+The first is strongly preferable: the template approach means every existing app keeps its
+own divergent copy of the same 253 strings.
+
+---
+
+## 3. Backend `ProfileDropdown` ignores `localeLocked`, so `OM_FORCE_LOCALE` leaves a dead language switcher
+
+**Title:** `OM_FORCE_LOCALE` hides the frontend LanguageSwitcher but not the backend profile-menu language submenu
+
+`OM_FORCE_LOCALE` is documented as pinning the locale *and* hiding switchers, and
+`I18nProvider` exposes exactly that via `localeLocked` / `useLocaleLocked()`:
+
+- `packages/ui/src/frontend/LanguageSwitcher.tsx:16,50` — reads `useLocaleLocked()` and
+  `return null` when locked. Correct.
+- `packages/ui/src/backend/ProfileDropdown.tsx:6` — imports only `useT, useLocale`; the
+  language submenu at lines 284–330 renders unconditionally over the hardcoded
+  `locales` list.
+
+So with `OM_FORCE_LOCALE=pl` the backend profile menu still shows **Language ▸ English /
+Polski / Español / Deutsch**, and picking one is a no-op: `handleLocaleChange`
+(`ProfileDropdown.tsx:122`) POSTs `/api/auth/locale`, the cookie is written, the page
+reloads — and `detectLocale()` (`packages/shared/src/lib/i18n/server.ts:31`) returns the
+forced locale before the cookie is ever read. A visibly present, permanently dead control:
+the user concludes language switching is broken.
+
+**Fix:** one line — call `useLocaleLocked()` in `ProfileDropdown` and skip the `language`
+entry when locked (it is already in the `builtInMenuItems` list at line 156, so it can be
+filtered there).
+
+**Verified live** on 0.6.6 as a backend admin user.
+
+---
+
+## 4. 35 date calls in `customers` format against the browser locale, not the app locale
+
+**Title:** `customers` detail components call `toLocaleDateString(undefined, …)` — dates ignore the app locale
+
+35 occurrences across 22 files in `packages/core/src/modules/customers` pass `undefined`
+as the locale to `toLocaleDateString` / `toLocaleTimeString` / `toLocaleString` /
+`new Intl.DateTimeFormat`, which falls back to the **browser's** locale. Highest-visibility
+examples: `components/detail/MiniWeekCalendar.tsx` (3), `PlannedActivitiesSection.tsx` (3),
+`components/calendar/MonthGrid.tsx` (3), `AgendaList.tsx` (2), `ActivityTimeline.tsx` (2),
+`ActivityCard.tsx` (2), `ActivitiesCard.tsx` (2), plus `ChangelogTab`, `DealDetailHeader`,
+`CompanyCard`, `PipelineStepper`, `UpcomingMeetingsWidget` and the deals-pipeline popovers.
+
+On an English-locale browser a fully Polish app renders "July 2026" and English weekday
+names in the activity week strip on every person and company page. Neither the dictionary
+layer nor `NEXT_PUBLIC_OM_DATE_FORMAT` can reach it (only DataTable reads that env), so an
+app's only options are ejecting the module or monkey-patching `Intl` — we shipped the
+latter as a stopgap.
+
+Note the standalone `Calendar` component does this correctly via `useLocale()`, so the fix
+is a mechanical, already-established pattern: thread `useLocale()` (or a shared
+`useDateFormatter()` helper) into these call sites.
+
+---
+
+## 5. "Access denied" toast blames a role when the real cause is a missing feature
+
+**Title:** `notifyForbiddenAccess()` without arguments claims the area "requires the role admin"
+
+`packages/ui/src/backend/utils/api.ts`:
+- `:83` `let DEFAULT_FORBIDDEN_ROLES: string[] = ['admin']`
+- `:91` `formatForbiddenAccessMessage({ requiredRoles, requiredFeatures })`
+- `:94` falls back to `DEFAULT_FORBIDDEN_ROLES` when no roles are passed
+- `:99` `Access denied: this area requires the role "admin". Contact your administrator.`
+
+`QueryProvider` calls `notifyForbiddenAccess()` with no arguments, so **any** 403 from any
+query is reported as "requires the role admin". Two problems:
+
+1. **It is usually wrong.** RBAC is feature-based (the docs even forbid `requireRoles`
+   because role names mutate). Our actual cause was an `employee` role missing the
+   `customer_accounts.view` feature, which the `customer_accounts` injection widgets
+   (`account-status` on a person, `company-users` on a company) need because
+   `api/admin/users.ts:32` hard-checks it. The toast sent us looking at roles for a while.
+2. **It is untranslated.** The string is a hardcoded English literal, so it appears in
+   English in every non-English deployment.
+
+**Fix:** when no roles/features are supplied, use a cause-neutral message ("You do not have
+access to this area") routed through `t()`, and let callers that *know* the requirement
+pass it. Dropping the `['admin']` default would make the message honest.
+
+---
+
+## 6. `company-users` widget description is a hardcoded English literal
+
+**Title:** `customer_accounts` company-users widget metadata description is not an i18n key
+
+`packages/core/src/modules/customer_accounts/widgets/injection/company-users/widget.ts:8`
+sets `description: 'Shows portal users associated with a CRM company'` — a raw literal.
+Its sibling gets it right:
+`widgets/injection/account-status/widget.ts:8` uses
+`description: 'customer_accounts.widgets.accountStatus.description'`.
+
+Because the description renders in the widget body on the company detail page, a Polish
+deployment shows one Polish and one English description side by side in the same column.
+Fix: add `customer_accounts.widgets.companyUsers.description` and reference the key.
+
+---
+
+## 7. `PhoneNumberField` always defaults to the United States
+
+**Title:** phone input default country should follow locale/tenant, not `PHONE_COUNTRIES[0]`
+
+`packages/ui/src/backend/inputs/PhoneNumberField.tsx:57` —
+`const DEFAULT_COUNTRY = PHONE_COUNTRIES[0]`, and `:39` makes that `US / +1`. The component
+accepts `defaultCountryIso2` (`:111`) but core forms do not pass it, so on a Polish
+deployment every empty phone field on a person/company form starts as `us +1` and users
+must change it on every record.
+
+**Fix:** derive the default from the active locale (or the tenant/organization country)
+with `PHONE_COUNTRIES[0]` as the last resort, or pass `defaultCountryIso2` from the
+customers forms.
+
+---
+
+## 8. "NEW" badge is a hardcoded literal in the detail tabs
+
+**Title:** detail-tab "NEW" badge is not translated
+
+`packages/core/src/modules/customers/components/detail/PersonDetailTabs.tsx:71` renders the
+literal `NEW`; `CompanyDetailTabs.tsx` does the same. It sits directly next to fully
+translated tab labels ("Dziennik zmian NEW"), which reads like a rendering bug.
+Fix: `t('customers.detail.tabs.newBadge', 'NEW')`.
+
+---
+
+## 9. Polish plurals need a third form in `ui.collapsible.*`
+
+**Title:** i18n: two-form pluralization is insufficient for Slavic locales
+
+`packages/ui/src/backend/crud/CollapsibleGroup.tsx:47-53` picks between
+`ui.collapsible.fieldSingular` and `fieldPlural` on `count === 1`. Polish needs three
+forms: 1 → "pole", 2–4 → "pola", 5+ → "pól". With two forms, "2 pól" is grammatically
+wrong no matter which value we supply. Same for `ui.collapsible.error*` and
+`ui.zone.validationErrors`.
+
+Low severity (it renders next to a number, so meaning survives), but it caps how correct a
+Polish UI can be, and it will affect `cs`, `ru`, `uk` identically if those locales are
+added. A shared `plural(count, { one, few, many })` helper backed by `Intl.PluralRules`
+would fix the whole class.
+
+---
+
+## Attachment for issue 1 — the checker we run
+
+`scripts/i18n-untranslated.mjs` in the app that found this, ~200 lines, no dependencies.
+Reports values identical to English split by ownership (app dictionary vs package
+dictionaries, the latter counted as covered when an app override module supplies a
+different value), skips placeholder-only values, honours an explicit invariant allowlist,
+and exits 1 when anything is uncovered. Happy to open it as a PR against `scripts/` if the
+approach is wanted.
