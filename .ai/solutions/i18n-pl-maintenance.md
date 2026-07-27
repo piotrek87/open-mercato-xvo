@@ -75,6 +75,38 @@ endonyms) live in `scripts/i18n-untranslated-allowlist.json` so they stop being 
 Placeholder-only values (`{status}`) are skipped automatically. **Never allowlist a key
 just to silence the report** — that is how the debt became invisible in the first place.
 
+### 3. `yarn i18n:seed-labels` — the third layer: data, not translations
+
+Two kinds of user-visible text are **database rows**, so no dictionary can reach them:
+
+- `customer_dictionary_entries` — the option lists behind Branża, Źródło, Status, Etap
+  cyklu życia, Etap lejka, roles on a company (BUDGET HOLDER…), activity types, address
+  types. Seeded in English by `@open-mercato/core` (`customers/cli.ts`).
+- `custom_field_defs` — custom-field labels and descriptions, seeded from
+  `customFieldDefaults.ts` and the per-module demo data.
+
+`scripts/i18n-seed-labels-pl.mjs` translates them from the mapping in
+`scripts/i18n-seed-labels-pl.json` (302 rows applied on this database). Every mapping
+declares the English source it expects and only updates rows that still carry it, so the
+script is idempotent and never overwrites a label someone edited by hand. Dry-run by
+default:
+
+```bash
+yarn i18n:seed-labels          # show what would change
+yarn i18n:seed-labels:apply    # write
+```
+
+**Run it after every (re)seed** — `mercato init`, `--reinstall`, or adding a tenant — because
+the seeders write English again. That is exactly why this is a script in the repo instead of
+a one-off `UPDATE`.
+
+Deliberately untouched: select **option values** (`at_risk`, `economic_buyer`). Those are
+stored values, not display text, and rewriting them would corrupt existing records — which
+also means option dropdowns still render English-derived labels until upstream adds option
+label support. Invariants left as-is: `NIP`/`KRS`/`REGON` (already Polish), brand names
+(Facebook, LinkedIn, Typeform, SaaS), words identical in Polish (Media, Lead, Bio, Model),
+and format hints (`RAM (GB)`, `Q1 2026`, `YYYY-MM-DD`).
+
 ## Post-upgrade checklist (the answer to "will it still be translated?")
 
 Run this every time `@open-mercato/*` is bumped. Nothing here is automatic.
@@ -87,6 +119,16 @@ Run this every time `@open-mercato/*` is bumped. Nothing here is automatic.
 4. If it reports app-dictionary keys, the upgrade added new `ui.*` / shared keys that the
    app template seeds in English — translate them in `src/i18n/pl.json`.
 5. Re-run `yarn i18n:untranslated` — it must exit 0 before the upgrade is considered done.
+6. `yarn i18n:seed-labels` — a release can add new seeded dictionary entries or custom-field
+   definitions with English labels. Anything the report lists as "matched nothing" is either
+   a renamed English source or a new row that needs a mapping.
+
+**What none of this covers:** strings hardcoded in package components, i.e. never passed
+through `t()`. They are not keys, so no dictionary and no checker can see them — the only
+way to find them is looking at the running UI. Confirmed examples in 0.6.6: the `NEW` badge
+in `PersonDetailTabs.tsx:71`, the `company-users` widget description, the four `roleOptions`
+labels in `CompanyPeopleSection.tsx:475-480`, and the forbidden-access toast in
+`ui/backend/utils/api.ts:99`. All are filed upstream in `.ai/upstream/`.
 
 Expected size: the 0.6.5 → 0.6.6 bump added no new stubs, but a feature-heavy release
 can add dozens. Catching them at upgrade time costs minutes; catching them from a

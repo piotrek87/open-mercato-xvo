@@ -19,6 +19,8 @@
     "typecheck": "tsc --noEmit",
     "i18n:untranslated": "node ./scripts/i18n-untranslated.mjs",
     "i18n:untranslated:table": "node ./scripts/i18n-untranslated.mjs --table",
+    "i18n:seed-labels": "node ./scripts/i18n-seed-labels-pl.mjs",
+    "i18n:seed-labels:apply": "node ./scripts/i18n-seed-labels-pl.mjs --apply",
     "test": "jest --config jest.config.cjs",
     "test:integration": "npx playwright test --config .ai/qa/tests/playwright.config.ts",
     "test:integration:ephemeral": "mercato test:integration",
