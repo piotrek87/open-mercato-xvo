@@ -2998,19 +2998,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mikro-orm/core@npm:^7.0.13":
-  version: 7.1.4
-  resolution: "@mikro-orm/core@npm:7.1.4"
-  peerDependencies:
-    dataloader: 2.2.3
-  peerDependenciesMeta:
-    dataloader:
-      optional: true
-  checksum: 10c0/028efabbeb3c0969c71bb93a5489e660aa1af5500f1a49339f4b4d905a3af3456712351f37b3d3bd30604501cf81adc9425ad88ca445d1b879f03d96a096c3f8
-  languageName: node
-  linkType: hard
-
-"@mikro-orm/core@npm:^7.1.5":
+"@mikro-orm/core@npm:^7.1.5, @mikro-orm/core@npm:^7.1.7":
   version: 7.1.7
   resolution: "@mikro-orm/core@npm:7.1.7"
   peerDependencies:
@@ -3022,20 +3010,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mikro-orm/decorators@npm:^7.0.13":
-  version: 7.1.4
-  resolution: "@mikro-orm/decorators@npm:7.1.4"
-  peerDependencies:
-    "@mikro-orm/core": 7.1.4
-    reflect-metadata: ^0.1.0 || ^0.2.0
-  peerDependenciesMeta:
-    reflect-metadata:
-      optional: true
-  checksum: 10c0/2cc12c753536a9716b563159b65b93decd195316cf3ec9374c0613f5b8b514e73bad68a80f64fa3375536f109ce215254f869811f33f3d3cdcc34076268b7846
-  languageName: node
-  linkType: hard
-
-"@mikro-orm/decorators@npm:^7.1.5":
+"@mikro-orm/decorators@npm:^7.1.5, @mikro-orm/decorators@npm:^7.1.7":
   version: 7.1.7
   resolution: "@mikro-orm/decorators@npm:7.1.7"
   peerDependencies:
@@ -3048,18 +3023,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mikro-orm/migrations@npm:^7.0.13":
-  version: 7.1.4
-  resolution: "@mikro-orm/migrations@npm:7.1.4"
-  dependencies:
-    "@mikro-orm/sql": "npm:7.1.4"
-  peerDependencies:
-    "@mikro-orm/core": 7.1.4
-  checksum: 10c0/b6bf018a40c88e05847c69e2b668dd6d72b7c60f2963a8ba159dc0d3cbfdda05d35d8a8ca4c8be6a5cf8a1296aff478397af0479eefb777c733d8e43f1eaa501
-  languageName: node
-  linkType: hard
-
-"@mikro-orm/migrations@npm:^7.1.5":
+"@mikro-orm/migrations@npm:^7.1.5, @mikro-orm/migrations@npm:^7.1.7":
   version: 7.1.7
   resolution: "@mikro-orm/migrations@npm:7.1.7"
   dependencies:
@@ -3070,24 +3034,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mikro-orm/postgresql@npm:^7.0.13":
-  version: 7.1.4
-  resolution: "@mikro-orm/postgresql@npm:7.1.4"
-  dependencies:
-    "@mikro-orm/sql": "npm:7.1.4"
-    kysely: "npm:0.29.2"
-    pg: "npm:8.21.0"
-    pg-cursor: "npm:2.20.0"
-    postgres-array: "npm:3.0.4"
-    postgres-date: "npm:2.1.0"
-    postgres-interval: "npm:4.0.2"
-  peerDependencies:
-    "@mikro-orm/core": 7.1.4
-  checksum: 10c0/a12e8da43b86d3940413adc74615d3f3d6df33efde078eac8246fe9fb8c83096cb30ed452289210f7f8a84d79dcd572757c17e6803c0056738c0e50b39c0c3b2
-  languageName: node
-  linkType: hard
-
-"@mikro-orm/postgresql@npm:^7.1.5":
+"@mikro-orm/postgresql@npm:^7.1.5, @mikro-orm/postgresql@npm:^7.1.7":
   version: 7.1.7
   resolution: "@mikro-orm/postgresql@npm:7.1.7"
   dependencies:
@@ -3101,17 +3048,6 @@ __metadata:
   peerDependencies:
     "@mikro-orm/core": 7.1.7
   checksum: 10c0/10afbf6af9457e1ca722704018889bc357258c793675ff92b5d5011fc339b9b57c252ad54032562bf9370f3dd06a373bb6d286889adc9b42327490c37271df84
-  languageName: node
-  linkType: hard
-
-"@mikro-orm/sql@npm:7.1.4":
-  version: 7.1.4
-  resolution: "@mikro-orm/sql@npm:7.1.4"
-  dependencies:
-    kysely: "npm:0.29.2"
-  peerDependencies:
-    "@mikro-orm/core": 7.1.4
-  checksum: 10c0/47ef78c41c8a2bd7f83e6d86f51b199974188b92d3d7cf047ea0aee0aa49c930b8820a57864164ee61a5004a3a689f8128d09984717c6b61ce98da2a8c3cb6cd
   languageName: node
   linkType: hard
 
@@ -13013,13 +12949,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"kysely@npm:0.29.2":
-  version: 0.29.2
-  resolution: "kysely@npm:0.29.2"
-  checksum: 10c0/ed2c4b438fc685def6ce15f1cc8a35192903fa0dd74ee84d959cbd61b3bc8c13e24618aeaf0495298f99f84024181e91d4506b74bec38b7ec325a733dff01dad
-  languageName: node
-  linkType: hard
-
 "kysely@npm:0.29.3":
   version: 0.29.3
   resolution: "kysely@npm:0.29.3"
@@ -14626,10 +14555,10 @@ __metadata:
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@mikro-orm/core": "npm:^7.0.13"
-    "@mikro-orm/decorators": "npm:^7.0.13"
-    "@mikro-orm/migrations": "npm:^7.0.13"
-    "@mikro-orm/postgresql": "npm:^7.0.13"
+    "@mikro-orm/core": "npm:^7.1.7"
+    "@mikro-orm/decorators": "npm:^7.1.7"
+    "@mikro-orm/migrations": "npm:^7.1.7"
+    "@mikro-orm/postgresql": "npm:^7.1.7"
     "@modelcontextprotocol/sdk": "npm:^1.26.0"
     "@napi-rs/canvas": "npm:^0.1.78"
     "@open-mercato/ai-assistant": "npm:0.6.6"
@@ -15509,15 +15438,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pg-cursor@npm:2.20.0":
-  version: 2.20.0
-  resolution: "pg-cursor@npm:2.20.0"
-  peerDependencies:
-    pg: ^8
-  checksum: 10c0/342e27317b80488e9e26f2b7dc4a775ca7135af235d4e0509c1dda12bc3920818466a4f4cbc85a153e3a1b77ff1e7b67c2a25662076f66c143c26436c3fdf5f6
-  languageName: node
-  linkType: hard
-
 "pg-cursor@npm:2.21.0":
   version: 2.21.0
   resolution: "pg-cursor@npm:2.21.0"
@@ -15810,13 +15730,6 @@ __metadata:
   version: 1.0.7
   resolution: "postgres-date@npm:1.0.7"
   checksum: 10c0/0ff91fccc64003e10b767fcfeefb5eaffbc522c93aa65d5051c49b3c4ce6cb93ab091a7d22877a90ad60b8874202c6f1d0f935f38a7235ed3b258efd54b97ca9
-  languageName: node
-  linkType: hard
-
-"postgres-interval@npm:4.0.2":
-  version: 4.0.2
-  resolution: "postgres-interval@npm:4.0.2"
-  checksum: 10c0/46d0766b11ac91ba3e4816c73a04e4e0c13ddf9efb9797982fdc405019a40b85e8b4a36448bd90e1ac1e8f0ca9b2ff22820e65e103368bc6fd9fa6a3b4268fd4
   languageName: node
   linkType: hard
 
