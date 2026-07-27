@@ -215,6 +215,50 @@ would fix the whole class.
 
 ---
 
+## 10. Custom-field option labels: the read path supports them, the write path rejects them
+
+**Title:** custom-field `options` accept `{value, label}` when rendering but only `string | number` when saving
+
+Two halves of the same contract disagree:
+
+- **Render:** `packages/shared/src/modules/entities/options.ts:15-26` —
+  `normalizeCustomFieldOption` accepts either a string or `{ value, label }`. For a bare
+  string it sets `label = value`, so the raw stored slug is what the user sees.
+- **Save:** `packages/core/src/modules/entities/api/definitions.ts:652` —
+  `const customFieldOptionValueSchema = z.union([z.string(), z.number()])`, used by
+  `options: z.array(customFieldOptionValueSchema).optional()`. The object form fails
+  validation.
+
+This is not hypothetical: the framework's own seed data ships the object form —
+`example:todo / severity` is stored as
+`[{"label":"Low","value":"low"},{"label":"Medium","value":"medium"},{"label":"High","value":"high"}]`.
+So opening that field in the admin "Manage fields" editor and saving should already 400
+today, on a clean install, with no user modification involved.
+
+**Consequences for non-English deployments.** Because bare strings render as themselves,
+every seeded select shows English-derived slugs in the dropdown regardless of locale — in
+our database that is 98 option values such as `at_risk`, `economic_buyer`,
+`full_grain_leather`, `part_time`. The object form would fix it without touching stored
+values (labels are display-only, `value` is what records reference), but adopting it means
+writing data the API refuses to accept back, so an app cannot safely use it. We therefore
+left the slugs in place and are filing this instead.
+
+**Fix:** widen the write schema to the same shape the reader already normalizes:
+
+```ts
+const customFieldOptionValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.object({ value: z.union([z.string(), z.number()]), label: z.string().optional() }),
+])
+```
+
+and make the field-definitions editor round-trip labels instead of flattening options to
+strings. Worth a test that saves a definition containing object options — the current gap
+would have been caught by one.
+
+---
+
 ## Attachment for issue 1 — the checker we run
 
 `scripts/i18n-untranslated.mjs` in the app that found this, ~200 lines, no dependencies.
