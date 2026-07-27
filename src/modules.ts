@@ -132,6 +132,11 @@ export const enabledModules: ModuleEntry[] = [
   // so it lives here on main rather than in channel_office365. See the module's
   // migrations/ for the root-cause writeup.
   { id: 'query_index_guards', from: '@app' },
+  // App-level RBAC grants that widen the (narrower) core defaultRoleFeatures —
+  // e.g. employees need customer_accounts.view for the portal-account widgets on
+  // CRM person/company pages. Declarative + additive; re-applied by
+  // `yarn mercato auth sync-role-acls`. See src/modules/rbac_grants/setup.ts.
+  { id: 'rbac_grants', from: '@app' },
   // User-selectable color palettes (token-level themes on top of light/dark mode)
   // + the "Wygląd" profile page and its profile-dropdown menu entry.
   { id: 'appearance', from: '@app' },
