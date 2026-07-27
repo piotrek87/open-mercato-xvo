@@ -677,7 +677,7 @@ export default function Office365Page() {
                           </p>
                           {calendarEnabled && calCap?.lastSyncedAt ? (
                             <p className="text-xs text-muted-foreground">
-                              {t('channel_office365.lastSync', 'Last sync:')} {new Date(calCap.lastSyncedAt).toLocaleString()}
+                              {t('channel_office365.lastSync', 'Last sync:')} {new Date(calCap.lastSyncedAt).toLocaleString('pl-PL')}
                             </p>
                           ) : !calendarEnabled ? (
                             <p className="text-xs text-muted-foreground">
@@ -686,7 +686,7 @@ export default function Office365Page() {
                           ) : null}
                           {calendarEnabled && calCap?.syncFromDate && (
                             <p className="text-xs text-muted-foreground">
-                              {t('channel_office365.syncFrom.label', 'Sync from:')} {new Date(calCap.syncFromDate).toLocaleDateString()}
+                              {t('channel_office365.syncFrom.label', 'Sync from:')} {new Date(calCap.syncFromDate).toLocaleDateString('pl-PL')}
                             </p>
                           )}
                         </div>
@@ -767,7 +767,7 @@ export default function Office365Page() {
                           </p>
                           {mailEnabled && mailCap?.lastSyncedAt ? (
                             <p className="text-xs text-muted-foreground">
-                              {t('channel_office365.lastSync', 'Last sync:')} {new Date(mailCap.lastSyncedAt).toLocaleString()}
+                              {t('channel_office365.lastSync', 'Last sync:')} {new Date(mailCap.lastSyncedAt).toLocaleString('pl-PL')}
                             </p>
                           ) : !mailEnabled ? (
                             <p className="text-xs text-muted-foreground">
@@ -776,7 +776,7 @@ export default function Office365Page() {
                           ) : null}
                           {mailCap?.syncFromDate && (
                             <p className="text-xs text-muted-foreground">
-                              {t('channel_office365.syncFrom.label', 'Sync from:')} {new Date(mailCap.syncFromDate).toLocaleDateString()}
+                              {t('channel_office365.syncFrom.label', 'Sync from:')} {new Date(mailCap.syncFromDate).toLocaleDateString('pl-PL')}
                             </p>
                           )}
                           {mailEnabled && (

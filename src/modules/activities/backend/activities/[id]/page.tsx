@@ -141,7 +141,7 @@ function MeetingSection({ data, t }: { data: ActivityDetail; t: (k: string, d: s
       {data.dueAt && (
         <Field label={t('activities.detail.field.dueAt', 'Starts')}>
           <p>
-            {new Date(data.dueAt).toLocaleString()}
+            {new Date(data.dueAt).toLocaleString('pl-PL')}
             {data.durationMinutes != null && (
               <span className="text-muted-foreground ml-2">
                 · {data.durationMinutes >= 60
@@ -246,7 +246,7 @@ function EmailSection({ data, t }: { data: ActivityDetail; t: (k: string, d: str
         <Field label={isInbox
           ? t('activities.detail.email.received', 'Received')
           : t('activities.detail.email.sent', 'Sent')}>
-          <p>{new Date(data.occurredAt).toLocaleString()}</p>
+          <p>{new Date(data.occurredAt).toLocaleString('pl-PL')}</p>
         </Field>
       )}
 
@@ -414,7 +414,7 @@ function GenericSection({ data, t }: { data: ActivityDetail; t: (k: string, d: s
         <Field label={data.occurredAt
           ? t('activities.detail.field.occurredAt', 'Date')
           : t('activities.detail.field.dueAt', 'Due date')}>
-          <p>{new Date(dateValue).toLocaleString()}</p>
+          <p>{new Date(dateValue).toLocaleString('pl-PL')}</p>
         </Field>
       )}
 
@@ -518,16 +518,16 @@ export default function ActivityDetailPage({ params }: { params: { id: string } 
                 )}
                 {data.lastSyncedAt && (
                   <p className="text-xs text-muted-foreground">
-                    {t('activities.detail.sync.lastSynced', 'Last synced')}: {new Date(data.lastSyncedAt).toLocaleString()}
+                    {t('activities.detail.sync.lastSynced', 'Last synced')}: {new Date(data.lastSyncedAt).toLocaleString('pl-PL')}
                   </p>
                 )}
               </div>
             )}
 
             <p className="text-xs text-muted-foreground">
-              {t('activities.detail.created', 'Created')}: {new Date(data.createdAt).toLocaleString()}
+              {t('activities.detail.created', 'Created')}: {new Date(data.createdAt).toLocaleString('pl-PL')}
               {' · '}
-              {t('activities.detail.updated', 'Updated')}: {new Date(data.updatedAt).toLocaleString()}
+              {t('activities.detail.updated', 'Updated')}: {new Date(data.updatedAt).toLocaleString('pl-PL')}
             </p>
           </div>
         )}

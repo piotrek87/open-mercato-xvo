@@ -182,7 +182,7 @@ export default function ActivityFormFields({ typeDef, register, errors, lifecycl
           <input
             id="ownerUserId"
             type="text"
-            placeholder="User ID"
+            placeholder={t('activities.form.ownerPlaceholder', 'ID użytkownika')}
             className={inputClass(!!errors.ownerUserId)}
             {...register('ownerUserId')}
           />

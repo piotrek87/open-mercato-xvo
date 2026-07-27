@@ -176,7 +176,7 @@ export default function ActivitiesListPage() {
         cell: ({ row, getValue }) => {
           const val = (getValue() as string | null) ?? row.original.dueAt
           if (!val) return <span className="text-muted-foreground text-sm">—</span>
-          return <span className="text-sm">{new Date(val).toLocaleDateString()}</span>
+          return <span className="text-sm">{new Date(val).toLocaleDateString('pl-PL')}</span>
         },
       },
       {
@@ -184,7 +184,7 @@ export default function ActivitiesListPage() {
         header: t('activities.list.column.createdAt', 'Created'),
         cell: ({ getValue }) => (
           <span className="text-sm">
-            {new Date(String(getValue() ?? '')).toLocaleDateString()}
+            {new Date(String(getValue() ?? '')).toLocaleDateString('pl-PL')}
           </span>
         ),
       },

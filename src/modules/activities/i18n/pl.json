@@ -245,5 +245,8 @@
   "activities.widget.empty.description": "Dla tego rekordu nie zarejestrowano jeszcze żadnych aktywności.",
   "activities.widget.empty.title": "Brak aktywności",
   "activities.widget.logActivity": "Zarejestruj aktywność",
-  "activities.widget.viewAll": "Zobacz wszystkie aktywności"
+  "activities.widget.viewAll": "Zobacz wszystkie aktywności",
+  "activities.timeline.prevWeek": "Poprzedni tydzień",
+  "activities.timeline.nextWeek": "Następny tydzień",
+  "activities.form.ownerPlaceholder": "ID użytkownika"
 }

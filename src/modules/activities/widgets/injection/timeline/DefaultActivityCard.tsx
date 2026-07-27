@@ -35,9 +35,9 @@ function formatActivityDate(dateStr: string): string {
   const date = new Date(dateStr)
   const isNotMidnight = date.getHours() !== 0 || date.getMinutes() !== 0
   if (isNotMidnight) {
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    return `${date.toLocaleDateString('pl-PL')} ${date.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
   }
-  return date.toLocaleDateString()
+  return date.toLocaleDateString('pl-PL')
 }
 
 function ActivityTypeIcon({ iconName, className }: { iconName?: string; className?: string }) {

@@ -76,7 +76,7 @@ function groupByEffectiveDate(items: OptimisticActivity[]): DateGroup[] {
     const date = getEffectiveDate(item)
     const key = toDateKey(date)
     if (!groups.has(key)) {
-      const label = date.toLocaleDateString(undefined, {
+      const label = date.toLocaleDateString('pl-PL', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -151,9 +151,10 @@ function CalendarStrip({
   onNextWeek,
   onSelectDay,
 }: CalendarStripProps) {
+  const t = useT()
   const days = getWeekDays(anchorDate)
   const todayKey = toDateKey(new Date())
-  const monthLabel = anchorDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const monthLabel = anchorDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })
 
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
@@ -163,7 +164,7 @@ function CalendarStrip({
           type="button"
           onClick={onPrevWeek}
           className="rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Previous week"
+          aria-label={t('activities.timeline.prevWeek', 'Poprzedni tydzień')}
         >
           <Icons.ChevronLeft className="size-3.5" aria-hidden="true" />
         </button>
@@ -172,7 +173,7 @@ function CalendarStrip({
           type="button"
           onClick={onNextWeek}
           className="rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Next week"
+          aria-label={t('activities.timeline.nextWeek', 'Następny tydzień')}
         >
           <Icons.ChevronRight className="size-3.5" aria-hidden="true" />
         </button>
@@ -202,7 +203,7 @@ function CalendarStrip({
               ].join(' ')}
             >
               <span className="text-[9px] font-medium uppercase leading-none mb-0.5 opacity-70">
-                {day.toLocaleDateString(undefined, { weekday: 'short' })}
+                {day.toLocaleDateString('pl-PL', { weekday: 'short' })}
               </span>
               <span className={`text-sm font-semibold leading-none${isToday && !isSelected ? ' text-primary' : ''}`}>
                 {day.getDate()}
@@ -228,7 +229,7 @@ function CalendarStrip({
       {selectedDay && (
         <div className="flex items-center justify-between pt-0.5">
           <span className="text-xs text-muted-foreground">
-            {new Date(selectedDay + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            {new Date(selectedDay + 'T12:00:00').toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}
           </span>
           <button
             type="button"

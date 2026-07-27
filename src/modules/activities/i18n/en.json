@@ -44,33 +44,27 @@
   "activities.widget.viewAll": "View all activities",
   "activities.widget.empty.title": "No activities",
   "activities.widget.empty.description": "No activities have been logged for this record yet.",
-
   "activities.types.email": "Email",
   "activities.types.meeting": "Meeting",
   "activities.types.call": "Call",
   "activities.types.note": "Note",
   "activities.types.task": "Task",
-
   "activities.filter.label": "Filter by type",
   "activities.filter.all": "All",
-
   "activities.card.dueAt": "Due",
   "activities.card.occurredAt": "On",
   "activities.card.createdAt": "Created",
-
   "activities.timeline.title": "Activity Timeline",
   "activities.timeline.loading": "Loading activities…",
   "activities.timeline.error.load": "Failed to load activities",
   "activities.timeline.empty.title": "No activities yet",
   "activities.timeline.empty.description": "Log an activity to start tracking calls, tasks, and meetings for this record.",
   "activities.timeline.action.log": "Log Activity",
-
   "activities.links.entityType.label": "Linked entity type",
   "activities.links.entityId.label": "Linked entity ID",
   "activities.links.isPrimary.label": "Primary link",
   "activities.links.error.duplicate": "This entity is already linked to the activity",
   "activities.links.error.limit": "Maximum number of links reached",
-
   "activities.list.page.title": "Activities",
   "activities.list.column.subject": "Subject",
   "activities.list.column.activityType": "Type",
@@ -109,9 +103,7 @@
   "activities.detail.sync.lastSynced": "Last synced",
   "activities.detail.created": "Created",
   "activities.detail.updated": "Updated",
-
   "activities.nav.title": "Activities",
-
   "activities.drawer.title": "Log Activity",
   "activities.form.cancel": "Cancel",
   "activities.form.submit": "Log Activity",
@@ -140,24 +132,19 @@
   "activities.form.group.main": "Activity",
   "activities.form.group.scheduling": "Scheduling",
   "activities.form.group.meta": "Details",
-
   "activities.quicknote.title": "Quick Note",
   "activities.compose.noSubject": "Note content is required",
   "activities.compose.placeholder": "Add a note…",
   "activities.compose.add": "Add",
-
   "activities.optimistic.saving": "Saving…",
   "activities.create.success": "Activity logged",
   "activities.create.error": "Failed to log activity",
-
   "activities.new.title": "New Activity",
   "activities.new.submit": "Create Activity",
-
   "activities.notifications.taskDueSoon.title": "Task due soon",
   "activities.notifications.taskDueSoon.body": "Task \"{subject}\" is due within 24 hours.",
   "activities.notifications.taskOverdue.title": "Task overdue",
   "activities.notifications.taskOverdue.body": "Task \"{subject}\" is overdue.",
-
   "activities.stats.page.title": "Activity Analytics",
   "activities.stats.range.30d": "Last 30 days",
   "activities.stats.range.90d": "Last 90 days",
@@ -191,5 +178,8 @@
   "activities.stats.tip.trend": "Number of activities per week across the selected period — shows work pace.",
   "activities.stats.tip.volume": "Activity breakdown by type (email, meeting, call, note, task) in the selected period.",
   "activities.stats.tip.leaderboard": "Activities per owner in the period. Team view — helps management gauge workload.",
-  "activities.stats.tip.attention": "Open deals with no activity for {days}+ days (or none at all). They need contact so they don’t go cold."
+  "activities.stats.tip.attention": "Open deals with no activity for {days}+ days (or none at all). They need contact so they don’t go cold.",
+  "activities.timeline.prevWeek": "Previous week",
+  "activities.timeline.nextWeek": "Next week",
+  "activities.form.ownerPlaceholder": "User ID"
 }

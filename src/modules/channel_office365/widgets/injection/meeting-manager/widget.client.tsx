@@ -35,7 +35,7 @@ function resolveEntityId(context: HostContext | undefined): string | null {
 function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString('pl-PL', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

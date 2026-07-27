@@ -125,7 +125,7 @@ export default function ActivityStatsPage() {
   }))
 
   const trendChartData: Array<Record<string, string | number>> = (data?.trend ?? []).map((r) => ({
-    name: new Date(r.week).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+    name: new Date(r.week).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }),
     [seriesLabel]: r.count,
   }))
 
