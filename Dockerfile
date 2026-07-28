@@ -24,7 +24,15 @@ RUN yarn install
 
 COPY . .
 RUN yarn generate
-RUN NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" yarn build
+# Heap for `next build`. The TypeScript validation pass (a separate build worker
+# that inherits NODE_OPTIONS) needs more than 4 GB on this tree: 0.6.6 plus nine
+# entries in `transpilePackages` push the type graph past that limit, and the
+# worker dies with "Ineffective mark-compacts near heap limit" AFTER Next has
+# already compiled successfully. Overridable so a memory-tight host can dial it
+# down (or trade the typecheck away) without editing this file:
+#   docker compose -f docker-compose.fullapp.yml build --build-arg NODE_BUILD_HEAP=6144 app
+ARG NODE_BUILD_HEAP=8192
+RUN NODE_ENV=production NODE_OPTIONS="--max-old-space-size=${NODE_BUILD_HEAP}" yarn build
 
 FROM node:24-alpine AS dev
 
