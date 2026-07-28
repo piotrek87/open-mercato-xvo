@@ -137,6 +137,12 @@ export const enabledModules: ModuleEntry[] = [
   // CRM person/company pages. Declarative + additive; re-applied by
   // `yarn mercato auth sync-role-acls`. See src/modules/rbac_grants/setup.ts.
   { id: 'rbac_grants', from: '@app' },
+  // Guards for the core customers module. Currently one: GET /api/customers/deals drops its
+  // person/company association filter whenever the request has no concrete organization in
+  // scope ("All organizations"), because core's helper hard-codes organization_id and the
+  // route only calls it when ctx.auth.orgId is a string. Fail-open → a person detail page
+  // lists other companies' deals. See src/modules/customers_guards/lib/deal-association-filter.ts.
+  { id: 'customers_guards', from: '@app' },
   // User-selectable color palettes (token-level themes on top of light/dark mode)
   // + the "Wygląd" profile page and its profile-dropdown menu entry.
   { id: 'appearance', from: '@app' },
