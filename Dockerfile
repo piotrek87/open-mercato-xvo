@@ -84,7 +84,15 @@ WORKDIR /app
 RUN apk add --no-cache ca-certificates openssl
 RUN corepack enable && corepack prepare yarn@4.12.0 --activate
 
-COPY package.json yarn.lock .yarnrc.yml ./
+# Create the runtime user BEFORE the COPYs so each one can land with the right
+# ownership via `--chown`, instead of a `RUN chown -R omuser:omuser /app` afterwards.
+# That single recursive chown was 2235 s of a 3488 s image build (~37 of 58 min) on the
+# beta host: it rewrote ownership across the whole ~5 GB tree, and on overlayfs every
+# chown forces a copy-up of the file into the upper layer — so it also duplicated those
+# bytes in the final image. `--chown` sets ownership as part of the copy, for free.
+RUN adduser -D -u 1001 omuser
+
+COPY --chown=omuser:omuser package.json yarn.lock .yarnrc.yml ./
 RUN if grep -Eq 'http://(localhost|127\\.0\\.0\\.1):' .yarnrc.yml; then \
       sed \
         -e "s#http://localhost:#http://${OPEN_MERCATO_DOCKER_REGISTRY_HOST}:#g" \
@@ -97,21 +105,28 @@ RUN if grep -Eq 'http://(localhost|127\\.0\\.0\\.1):' .yarnrc.yml; then \
     fi
 RUN yarn workspaces focus --all --production
 
-COPY --from=builder /app/.mercato/next ./.mercato/next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/src ./src
-COPY --from=builder /app/types ./types
-COPY --from=builder /app/.mercato ./.mercato
-COPY --from=builder /app/next.config.ts ./next.config.ts
-COPY --from=builder /app/postcss.config.mjs ./postcss.config.mjs
-COPY --from=builder /app/components.json ./components.json
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
-COPY --from=builder /app/scripts ./scripts
-COPY docker/scripts/init-or-migrate.sh /app/docker/scripts/init-or-migrate.sh
-RUN chmod +x /app/docker/scripts/init-or-migrate.sh
+# `node_modules` stays root-owned on purpose — it is the bulk of the tree and the whole
+# point of this change. The app only READS it at runtime and the install leaves
+# world-readable 0755/0644, so running as omuser is unaffected. What must stay writable is
+# /app itself and Yarn's state dir, so `yarn start` can touch install-state.
+# Known consequence: the emergency `yarn install` fallback in init-or-migrate.sh (it fires
+# only when the Open Mercato CLI is missing) can no longer write into node_modules. In this
+# image the CLI is a production dependency, so that path already means a broken build.
+RUN chown omuser:omuser /app \
+ && if [ -d /app/.yarn ]; then chown -R omuser:omuser /app/.yarn; fi
 
-RUN adduser -D -u 1001 omuser \
- && chown -R omuser:omuser /app
+COPY --from=builder --chown=omuser:omuser /app/.mercato/next ./.mercato/next
+COPY --from=builder --chown=omuser:omuser /app/public ./public
+COPY --from=builder --chown=omuser:omuser /app/src ./src
+COPY --from=builder --chown=omuser:omuser /app/types ./types
+COPY --from=builder --chown=omuser:omuser /app/.mercato ./.mercato
+COPY --from=builder --chown=omuser:omuser /app/next.config.ts ./next.config.ts
+COPY --from=builder --chown=omuser:omuser /app/postcss.config.mjs ./postcss.config.mjs
+COPY --from=builder --chown=omuser:omuser /app/components.json ./components.json
+COPY --from=builder --chown=omuser:omuser /app/tsconfig.json ./tsconfig.json
+COPY --from=builder --chown=omuser:omuser /app/scripts ./scripts
+COPY --chown=omuser:omuser docker/scripts/init-or-migrate.sh /app/docker/scripts/init-or-migrate.sh
+RUN chmod +x /app/docker/scripts/init-or-migrate.sh
 
 USER omuser
 
