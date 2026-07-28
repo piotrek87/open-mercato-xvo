@@ -79,8 +79,8 @@ async function run(label, sql, params) {
 // The deal detail stepper and the "Etapy lejka" settings page read these tables, not
 // the dictionary — pipelines and their stages are fully user-defined data (rename,
 // reorder, add your own, multiple pipelines), seeded in English by core.
-async function patchNamedRows(table, translations) {
-  console.log(`\n${table}.name`)
+async function patchNamedRows(table, translations, label = `${table}.name`) {
+  console.log(`\n${label}`)
   for (const [from, to] of Object.entries(translations)) {
     const pending = await client.query(
       `select count(*)::int as n from ${table} where name = $1`, [from],
@@ -109,6 +109,14 @@ async function patchNamedRows(table, translations) {
 
 await patchNamedRows('customer_pipelines', map.pipelines ?? {})
 await patchNamedRows('customer_pipeline_stages', map.pipelineStages ?? {})
+// Corrections to Polish names that are already Polish but wrong (typos, mistranslations)
+// someone entered by hand in the UI. Same match-the-expected-source rule applies, so a
+// name we do not recognise is still left alone.
+await patchNamedRows(
+  'customer_pipeline_stages',
+  map.pipelineStageCorrections ?? {},
+  "customer_pipeline_stages.name (corrections)",
+)
 
 // ------------------------------------------------------------ dictionary entries
 console.log('\ncustomer_dictionary_entries')
@@ -118,27 +126,45 @@ for (const [id, entry] of Object.entries(map.dictionaryLabels)) {
     'select count(*)::int as n from customer_dictionary_entries where kind = $1 and value = $2 and label = $3',
     [kind, value, entry.to],
   )
-  const pending = await client.query(
-    'select count(*)::int as n from customer_dictionary_entries where kind = $1 and value = $2 and label = $3',
-    [kind, value, entry.from],
-  )
+  // `from` is normally the English seed value. It may also be a LIST, so that a known-bad
+  // Polish label typed by hand in the UI can be corrected as well — e.g. churned was
+  // labelled "Mieszany" ("mixed") on one environment, which is a mistranslation of churn
+  // (customer lost). Only the listed sources are ever rewritten; anything else is left
+  // alone, so genuine manual wording still survives.
+  const sources = Array.isArray(entry.from) ? entry.from : [entry.from]
   totalAlready += already.rows[0].n
 
-  if (pending.rows[0].n === 0) {
-    if (already.rows[0].n === 0) skipped.push(`${id} (no row with label "${entry.from}")`)
+  let matchedSource = null
+  let pendingCount = 0
+  for (const source of sources) {
+    const pending = await client.query(
+      'select count(*)::int as n from customer_dictionary_entries where kind = $1 and value = $2 and label = $3',
+      [kind, value, source],
+    )
+    if (pending.rows[0].n > 0) {
+      matchedSource = source
+      pendingCount = pending.rows[0].n
+      break
+    }
+  }
+
+  if (matchedSource === null) {
+    if (already.rows[0].n === 0) {
+      skipped.push(`${id} (no row with label ${sources.map((s) => `"${s}"`).join(' or ')})`)
+    }
     continue
   }
 
   if (!APPLY) {
-    console.log(`  would update ${pending.rows[0].n}× ${kind}/${value}: "${entry.from}" → "${entry.to}"`)
-    totalChanged += pending.rows[0].n
+    console.log(`  would update ${pendingCount}× ${kind}/${value}: "${matchedSource}" → "${entry.to}"`)
+    totalChanged += pendingCount
     continue
   }
   const n = await run(id,
     'update customer_dictionary_entries set label = $4, updated_at = now() where kind = $1 and value = $2 and label = $3',
-    [kind, value, entry.from, entry.to])
+    [kind, value, matchedSource, entry.to])
   totalChanged += n
-  if (VERBOSE) console.log(`  ${n}× ${kind}/${value}: "${entry.from}" → "${entry.to}"`)
+  if (VERBOSE) console.log(`  ${n}× ${kind}/${value}: "${matchedSource}" → "${entry.to}"`)
 }
 
 // -------------------------------------------------------- custom field defs (JSONB)

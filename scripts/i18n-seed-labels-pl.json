@@ -13,13 +13,21 @@
     "brand names (Facebook, LinkedIn, Typeform, SaaS), words identical in Polish",
     "(Media, E-commerce, Lead, Bio, Model, Zone->Strefa is translated but RAM (GB),",
     "CPU, Q1 2026 and YYYY-MM-DD are not), and select OPTION values (at_risk,",
-    "economic_buyer): those are stored values, and rewriting them would corrupt data."
+    "economic_buyer): those are stored values, and rewriting them would corrupt data.",
+    "",
+    "CORRECTING WRONG POLISH: two escape hatches exist for labels that are already",
+    "Polish but wrong (a typo or a mistranslation someone entered in the UI).",
+    "dictionaryLabels[].from accepts a LIST of accepted sources, so a known-bad",
+    "Polish value can be listed next to the English one (lifecycle_stage::churned",
+    "was labelled \"Mieszany\" = \"mixed\", a mistranslation of churn = customer lost).",
+    "pipelineStageCorrections maps a wrong Polish stage name to the right one.",
+    "Both still match on an exact expected value, so unrecognised wording — a name a",
+    "client deliberately chose — is never touched. Do NOT use these to override",
+    "wording a client picked on purpose; only objective errors belong here."
   ],
-
   "pipelines": {
     "Default Pipeline": "Domyślny lejek"
   },
-
   "pipelineStages": {
     "Opportunity": "Szansa",
     "Marketing Qualified Lead": "Lead kwalifikowany marketingowo (MQL)",
@@ -30,91 +38,294 @@
     "Loose": "Przegrana",
     "Stalled": "Wstrzymana"
   },
-
-  "dictionaryLabels": {
-    "activity_type::call": { "from": "Call", "to": "Telefon" },
-    "activity_type::email": { "from": "Email", "to": "E-mail" },
-    "activity_type::meeting": { "from": "Meeting", "to": "Spotkanie" },
-    "activity_type::note": { "from": "Note", "to": "Notatka" },
-    "activity_type::task": { "from": "Task", "to": "Zadanie" },
-
-    "address_type::billing": { "from": "Billing", "to": "Rozliczeniowy" },
-    "address_type::home": { "from": "Home", "to": "Domowy" },
-    "address_type::office": { "from": "Office", "to": "Biuro" },
-    "address_type::shipping": { "from": "Shipping", "to": "Dostawy" },
-    "address_type::work": { "from": "Work", "to": "Służbowy" },
-
-    "customer_role_type::account_manager": { "from": "Account Manager", "to": "Opiekun klienta" },
-    "customer_role_type::sales_owner": { "from": "Sales Owner", "to": "Opiekun sprzedaży" },
-    "customer_role_type::service_owner": { "from": "Service Owner", "to": "Opiekun serwisu" },
-
-    "deal_status::closed": { "from": "Closed", "to": "Zamknięta" },
-    "deal_status::in_progress": { "from": "In progress", "to": "W toku" },
-    "deal_status::loose": { "from": "Loose", "to": "Przegrana" },
-    "deal_status::open": { "from": "Open", "to": "Otwarta" },
-    "deal_status::win": { "from": "Win", "to": "Wygrana" },
-
-    "industry::Energy": { "from": "Energy", "to": "Energetyka" },
-    "industry::Financial Services": { "from": "Financial Services", "to": "Usługi finansowe" },
-    "industry::Healthcare": { "from": "Healthcare", "to": "Ochrona zdrowia" },
-    "industry::Hospitality": { "from": "Hospitality", "to": "Hotelarstwo i gastronomia" },
-    "industry::Interior Design": { "from": "Interior Design", "to": "Projektowanie wnętrz" },
-    "industry::Logistics": { "from": "Logistics", "to": "Logistyka" },
-    "industry::Manufacturing": { "from": "Manufacturing", "to": "Produkcja" },
-    "industry::Renewable Energy": { "from": "Renewable Energy", "to": "Energia odnawialna" },
-    "industry::Retail": { "from": "Retail", "to": "Handel detaliczny" },
-    "industry::Software": { "from": "Software", "to": "Oprogramowanie" },
-
-    "job_title::Chief Revenue Officer": { "from": "Chief Revenue Officer", "to": "Dyrektor ds. przychodów" },
-    "job_title::Director of Operations": { "from": "Director of Operations", "to": "Dyrektor operacyjny" },
-    "job_title::Director of Retail Partnerships": { "from": "Director of Retail Partnerships", "to": "Dyrektor ds. partnerstw detalicznych" },
-    "job_title::Founder & Principal": { "from": "Founder & Principal", "to": "Założyciel i właściciel" },
-    "job_title::Senior Project Manager": { "from": "Senior Project Manager", "to": "Starszy kierownik projektu" },
-    "job_title::VP of Partnerships": { "from": "VP of Partnerships", "to": "Wiceprezes ds. partnerstw" },
-
-    "lifecycle_stage::churned": { "from": "Churned", "to": "Utracony" },
-    "lifecycle_stage::customer": { "from": "Customer", "to": "Klient" },
-    "lifecycle_stage::other": { "from": "Other", "to": "Inny" },
-    "lifecycle_stage::prospect": { "from": "Prospect", "to": "Potencjalny klient" },
-    "lifecycle_stage::subscriber": { "from": "Subscriber", "to": "Subskrybent" },
-
-    "person_company_role::budget_holder": { "from": "Budget holder", "to": "Decydent budżetowy" },
-    "person_company_role::decision_maker": { "from": "Decision maker", "to": "Decydent" },
-    "person_company_role::end_user": { "from": "End user", "to": "Użytkownik końcowy" },
-    "person_company_role::influencer": { "from": "Influencer", "to": "Wpływający na decyzję" },
-    "person_company_role::primary_contact": { "from": "Primary contact", "to": "Główny kontakt" },
-    "person_company_role::technical_evaluator": { "from": "Technical evaluator", "to": "Oceniający technicznie" },
-
-    "pipeline_stage::loose": { "from": "Loose", "to": "Przegrana" },
-    "pipeline_stage::marketing_qualified_lead": { "from": "Marketing Qualified Lead", "to": "Lead kwalifikowany marketingowo (MQL)" },
-    "pipeline_stage::negotiations": { "from": "Negotiations", "to": "Negocjacje" },
-    "pipeline_stage::offering": { "from": "Offering", "to": "Oferta" },
-    "pipeline_stage::opportunity": { "from": "Opportunity", "to": "Szansa" },
-    "pipeline_stage::sales_qualified_lead": { "from": "Sales Qualified Lead", "to": "Lead kwalifikowany sprzedażowo (SQL)" },
-    "pipeline_stage::stalled": { "from": "Stalled", "to": "Wstrzymana" },
-    "pipeline_stage::win": { "from": "Win", "to": "Wygrana" },
-
-    "source::cold_outreach": { "from": "Cold outreach", "to": "Zimny kontakt" },
-    "source::event": { "from": "Conference / Event", "to": "Konferencja / wydarzenie" },
-    "source::customer_referral": { "from": "Customer referral", "to": "Polecenie klienta" },
-    "source::email": { "from": "Email", "to": "E-mail" },
-    "source::other": { "from": "Other", "to": "Inne" },
-    "source::partner_referral": { "from": "Partner referral", "to": "Polecenie partnera" },
-    "source::referral": { "from": "Referral", "to": "Polecenie" },
-    "source::web_form": { "from": "Web form", "to": "Formularz na stronie" },
-
-    "status::active": { "from": "Active", "to": "Aktywny" },
-    "status::archived": { "from": "Archived", "to": "Zarchiwizowany" },
-    "status::inactive": { "from": "Inactive", "to": "Nieaktywny" },
-    "status::pending": { "from": "Pending", "to": "Oczekujący" },
-
-    "temperature::cold": { "from": "Cold", "to": "Zimny" },
-    "temperature::high": { "from": "High", "to": "Wysoki" },
-    "temperature::hot": { "from": "Hot", "to": "Gorący" },
-    "temperature::low": { "from": "Low", "to": "Niski" },
-    "temperature::medium": { "from": "Medium", "to": "Średni" }
+  "pipelineStageCorrections": {
+    "Potencjalny klienta": "Potencjalny klient"
   },
-
+  "dictionaryLabels": {
+    "activity_type::call": {
+      "from": "Call",
+      "to": "Telefon"
+    },
+    "activity_type::email": {
+      "from": "Email",
+      "to": "E-mail"
+    },
+    "activity_type::meeting": {
+      "from": "Meeting",
+      "to": "Spotkanie"
+    },
+    "activity_type::note": {
+      "from": "Note",
+      "to": "Notatka"
+    },
+    "activity_type::task": {
+      "from": "Task",
+      "to": "Zadanie"
+    },
+    "address_type::billing": {
+      "from": "Billing",
+      "to": "Rozliczeniowy"
+    },
+    "address_type::home": {
+      "from": "Home",
+      "to": "Domowy"
+    },
+    "address_type::office": {
+      "from": "Office",
+      "to": "Biuro"
+    },
+    "address_type::shipping": {
+      "from": "Shipping",
+      "to": "Dostawy"
+    },
+    "address_type::work": {
+      "from": "Work",
+      "to": "Służbowy"
+    },
+    "customer_role_type::account_manager": {
+      "from": "Account Manager",
+      "to": "Opiekun klienta"
+    },
+    "customer_role_type::sales_owner": {
+      "from": "Sales Owner",
+      "to": "Opiekun sprzedaży"
+    },
+    "customer_role_type::service_owner": {
+      "from": "Service Owner",
+      "to": "Opiekun serwisu"
+    },
+    "deal_status::closed": {
+      "from": "Closed",
+      "to": "Zamknięta"
+    },
+    "deal_status::in_progress": {
+      "from": "In progress",
+      "to": "W toku"
+    },
+    "deal_status::loose": {
+      "from": "Loose",
+      "to": "Przegrana"
+    },
+    "deal_status::open": {
+      "from": "Open",
+      "to": "Otwarta"
+    },
+    "deal_status::win": {
+      "from": "Win",
+      "to": "Wygrana"
+    },
+    "industry::Energy": {
+      "from": "Energy",
+      "to": "Energetyka"
+    },
+    "industry::Financial Services": {
+      "from": "Financial Services",
+      "to": "Usługi finansowe"
+    },
+    "industry::Healthcare": {
+      "from": "Healthcare",
+      "to": "Ochrona zdrowia"
+    },
+    "industry::Hospitality": {
+      "from": "Hospitality",
+      "to": "Hotelarstwo i gastronomia"
+    },
+    "industry::Interior Design": {
+      "from": "Interior Design",
+      "to": "Projektowanie wnętrz"
+    },
+    "industry::Logistics": {
+      "from": "Logistics",
+      "to": "Logistyka"
+    },
+    "industry::Manufacturing": {
+      "from": "Manufacturing",
+      "to": "Produkcja"
+    },
+    "industry::Renewable Energy": {
+      "from": "Renewable Energy",
+      "to": "Energia odnawialna"
+    },
+    "industry::Retail": {
+      "from": "Retail",
+      "to": "Handel detaliczny"
+    },
+    "industry::Software": {
+      "from": "Software",
+      "to": "Oprogramowanie"
+    },
+    "job_title::Chief Revenue Officer": {
+      "from": "Chief Revenue Officer",
+      "to": "Dyrektor ds. przychodów"
+    },
+    "job_title::Director of Operations": {
+      "from": "Director of Operations",
+      "to": "Dyrektor operacyjny"
+    },
+    "job_title::Director of Retail Partnerships": {
+      "from": "Director of Retail Partnerships",
+      "to": "Dyrektor ds. partnerstw detalicznych"
+    },
+    "job_title::Founder & Principal": {
+      "from": "Founder & Principal",
+      "to": "Założyciel i właściciel"
+    },
+    "job_title::Senior Project Manager": {
+      "from": "Senior Project Manager",
+      "to": "Starszy kierownik projektu"
+    },
+    "job_title::VP of Partnerships": {
+      "from": "VP of Partnerships",
+      "to": "Wiceprezes ds. partnerstw"
+    },
+    "lifecycle_stage::churned": {
+      "from": [
+        "Churned",
+        "Mieszany"
+      ],
+      "to": "Utracony"
+    },
+    "lifecycle_stage::customer": {
+      "from": "Customer",
+      "to": "Klient"
+    },
+    "lifecycle_stage::other": {
+      "from": "Other",
+      "to": "Inny"
+    },
+    "lifecycle_stage::prospect": {
+      "from": "Prospect",
+      "to": "Potencjalny klient"
+    },
+    "lifecycle_stage::subscriber": {
+      "from": "Subscriber",
+      "to": "Subskrybent"
+    },
+    "person_company_role::budget_holder": {
+      "from": "Budget holder",
+      "to": "Decydent budżetowy"
+    },
+    "person_company_role::decision_maker": {
+      "from": "Decision maker",
+      "to": "Decydent"
+    },
+    "person_company_role::end_user": {
+      "from": "End user",
+      "to": "Użytkownik końcowy"
+    },
+    "person_company_role::influencer": {
+      "from": "Influencer",
+      "to": "Wpływający na decyzję"
+    },
+    "person_company_role::primary_contact": {
+      "from": "Primary contact",
+      "to": "Główny kontakt"
+    },
+    "person_company_role::technical_evaluator": {
+      "from": "Technical evaluator",
+      "to": "Oceniający technicznie"
+    },
+    "pipeline_stage::loose": {
+      "from": "Loose",
+      "to": "Przegrana"
+    },
+    "pipeline_stage::marketing_qualified_lead": {
+      "from": "Marketing Qualified Lead",
+      "to": "Lead kwalifikowany marketingowo (MQL)"
+    },
+    "pipeline_stage::negotiations": {
+      "from": "Negotiations",
+      "to": "Negocjacje"
+    },
+    "pipeline_stage::offering": {
+      "from": "Offering",
+      "to": "Oferta"
+    },
+    "pipeline_stage::opportunity": {
+      "from": "Opportunity",
+      "to": "Szansa"
+    },
+    "pipeline_stage::sales_qualified_lead": {
+      "from": "Sales Qualified Lead",
+      "to": "Lead kwalifikowany sprzedażowo (SQL)"
+    },
+    "pipeline_stage::stalled": {
+      "from": "Stalled",
+      "to": "Wstrzymana"
+    },
+    "pipeline_stage::win": {
+      "from": "Win",
+      "to": "Wygrana"
+    },
+    "source::cold_outreach": {
+      "from": "Cold outreach",
+      "to": "Zimny kontakt"
+    },
+    "source::event": {
+      "from": "Conference / Event",
+      "to": "Konferencja / wydarzenie"
+    },
+    "source::customer_referral": {
+      "from": "Customer referral",
+      "to": "Polecenie klienta"
+    },
+    "source::email": {
+      "from": "Email",
+      "to": "E-mail"
+    },
+    "source::other": {
+      "from": "Other",
+      "to": "Inne"
+    },
+    "source::partner_referral": {
+      "from": "Partner referral",
+      "to": "Polecenie partnera"
+    },
+    "source::referral": {
+      "from": "Referral",
+      "to": "Polecenie"
+    },
+    "source::web_form": {
+      "from": "Web form",
+      "to": "Formularz na stronie"
+    },
+    "status::active": {
+      "from": "Active",
+      "to": "Aktywny"
+    },
+    "status::archived": {
+      "from": "Archived",
+      "to": "Zarchiwizowany"
+    },
+    "status::inactive": {
+      "from": "Inactive",
+      "to": "Nieaktywny"
+    },
+    "status::pending": {
+      "from": "Pending",
+      "to": "Oczekujący"
+    },
+    "temperature::cold": {
+      "from": "Cold",
+      "to": "Zimny"
+    },
+    "temperature::high": {
+      "from": "High",
+      "to": "Wysoki"
+    },
+    "temperature::hot": {
+      "from": "Hot",
+      "to": "Gorący"
+    },
+    "temperature::low": {
+      "from": "Low",
+      "to": "Niski"
+    },
+    "temperature::medium": {
+      "from": "Medium",
+      "to": "Średni"
+    }
+  },
   "customFieldLabels": {
     "Care notes": "Uwagi o pielęgnacji",
     "Cushioning profile": "Profil amortyzacji",
@@ -129,7 +340,6 @@
     "Silhouette": "Sylwetka",
     "Style code": "Kod wzoru",
     "Upper material": "Materiał wierzchni",
-
     "Color story": "Historia kolorystyki",
     "Colorway": "Wariant kolorystyczny",
     "Environment": "Środowisko",
@@ -139,7 +349,6 @@
     "US size": "Rozmiar US",
     "Width": "Szerokość",
     "Staff member": "Pracownik",
-
     "Delivery timeline": "Termin realizacji",
     "How the donation is used": "Na co przeznaczana jest darowizna",
     "Event date": "Data wydarzenia",
@@ -150,34 +359,27 @@
     "Support contact": "Kontakt do wsparcia",
     "Tax receipt note": "Informacja o potwierdzeniu darowizny",
     "Ticket includes": "Bilet obejmuje",
-
     "Receipt attachment": "Załącznik z potwierdzeniem",
     "Reconciliation note": "Notatka rozliczeniowa",
     "Settlement batch": "Partia rozliczeniowa",
-
     "Engagement sentiment": "Nastawienie w kontakcie",
     "Follow-up owner": "Odpowiedzialny za kontakt zwrotny",
     "Shared with leadership": "Udostępniono kierownictwu",
-
     "Marketing case study ready": "Gotowe na case study marketingowe",
     "Executive notes": "Notatki dla zarządu",
     "Relationship health": "Kondycja relacji",
     "Renewal quarter": "Kwartał odnowienia",
-
     "Competitive risk": "Ryzyko konkurencyjne",
     "Estimated seats/licenses": "Szacowana liczba stanowisk/licencji",
     "Implementation complexity": "Złożoność wdrożenia",
     "Requires legal review": "Wymaga opinii prawnej",
-
     "Buying role": "Rola zakupowa",
     "Newsletter opt-in": "Zgoda na newsletter",
     "Preferred pronouns": "Preferowana forma zwracania się",
-
     "Location": "Lokalizacja",
     "Notes": "Notatki",
     "Title": "Tytuł",
     "When": "Kiedy",
-
     "Assignees": "Przypisani",
     "Attachments": "Załączniki",
     "Blocked": "Zablokowane",
@@ -185,7 +387,6 @@
     "Labels": "Etykiety",
     "Priority": "Priorytet",
     "Severity": "Waga",
-
     "Asset tag": "Numer inwentarzowy",
     "Inspection notes": "Uwagi z przeglądu",
     "Last disinfected": "Ostatnia dezynfekcja",
@@ -213,10 +414,8 @@
     "Mileage (km)": "Przebieg (km)",
     "License plate": "Numer rejestracyjny",
     "Warranty expires": "Gwarancja do",
-
     "Requires follow-up": "Wymaga kontaktu zwrotnego",
     "Work order": "Zlecenie serwisowe",
-
     "Currency": "Waluta",
     "Employment date": "Data zatrudnienia",
     "Employment type": "Rodzaj zatrudnienia",
@@ -227,7 +426,6 @@
     "Years of experience": "Lata doświadczenia",
     "Outcome": "Rezultat"
   },
-
   "customFieldDescriptions": {
     "Minimum downtime between consecutive service slots (minutes).": "Minimalna przerwa między kolejnymi wizytami (w minutach).",
     "Length of a single service slot.": "Długość jednej wizyty.",
@@ -238,7 +436,6 @@
     "Where the session is hosted.": "Gdzie odbywa się sesja.",
     "Seniority of the assigned specialist.": "Poziom doświadczenia przypisanego specjalisty.",
     "Optional name of the staff member who usually delivers this variant.": "Opcjonalne imię i nazwisko pracownika, który zwykle realizuje ten wariant.",
-
     "When the customer should expect the next step, call, or deliverable.": "Kiedy klient ma się spodziewać kolejnego kroku, kontaktu lub rezultatu.",
     "One-line explanation of how funds are allocated.": "Jednozdaniowe wyjaśnienie, na co przeznaczane są środki.",
     "Date and start time shown before the ticket is purchased.": "Data i godzina rozpoczęcia pokazywane przed zakupem biletu.",
@@ -249,37 +446,29 @@
     "Public contact detail for customer questions about this pay link.": "Publiczne dane kontaktowe do pytań o ten link płatniczy.",
     "Public note about receipts or donation confirmation after payment.": "Publiczna informacja o potwierdzeniach lub dokumencie darowizny po płatności.",
     "What is included with the ticket purchase.": "Co obejmuje zakup biletu.",
-
     "Optional external receipt or proof of payment.": "Opcjonalne zewnętrzne potwierdzenie płatności.",
     "Internal finance note attached to the transaction.": "Wewnętrzna notatka finansowa dołączona do transakcji.",
     "Batch or payout reference from finance operations.": "Identyfikator partii lub wypłaty z operacji finansowych.",
-
     "Tone of the interaction based on the latest touchpoint.": "Ton kontaktu na podstawie ostatniej interakcji.",
     "Team member responsible for the next follow-up.": "Osoba odpowiedzialna za kolejny kontakt.",
     "Activity summary was shared with leadership or executives.": "Podsumowanie aktywności zostało udostępnione kierownictwu.",
-
     "The customer has approved participation in marketing collateral.": "Klient zgodził się na udział w materiałach marketingowych.",
     "Context shared during executive reviews.": "Kontekst omawiany na przeglądach zarządu.",
     "Overall account health assessment.": "Ogólna ocena kondycji relacji z klientem.",
     "Expected renewal quarter for subscription accounts.": "Oczekiwany kwartał odnowienia dla klientów abonamentowych.",
-
     "Perceived threat level from competitors.": "Postrzegany poziom zagrożenia ze strony konkurencji.",
     "Projected seat count for the opportunity.": "Prognozowana liczba stanowisk dla tej szansy.",
     "Expected level of effort for delivery.": "Oczekiwany poziom nakładu pracy na wdrożenie.",
     "Deal includes terms that need legal approval.": "Szansa zawiera warunki wymagające akceptacji prawnej.",
-
     "Contact role within the buying committee.": "Rola kontaktu w komitecie zakupowym.",
     "Indicates whether marketing newsletters are permitted.": "Określa, czy dozwolone są newslettery marketingowe.",
     "How the contact prefers to be addressed.": "Preferowana forma zwracania się do tej osoby.",
-
     "YYYY-MM-DD or free text": "RRRR-MM-DD lub dowolny tekst",
     "1 (low) to 5 (high)": "1 (niski) do 5 (wysoki)",
-
     "Internal tracking tag or code.": "Wewnętrzny numer lub kod inwentarzowy.",
     "Urgency of the activity.": "Pilność aktywności.",
     "Track if another action is needed.": "Zaznacz, jeśli potrzebne jest kolejne działanie.",
     "External or internal reference ID.": "Zewnętrzny lub wewnętrzny numer referencyjny.",
-
     "Short profile or notes about the team member.": "Krótki profil lub notatki o pracowniku.",
     "Currency for the hourly rate.": "Waluta stawki godzinowej.",
     "Key specialties or focus areas.": "Główne specjalizacje.",
