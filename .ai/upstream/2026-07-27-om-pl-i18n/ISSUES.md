@@ -5,6 +5,12 @@ demo. Ordered by impact. Every file reference points at the published package so
 (`node_modules/@open-mercato/<pkg>/src/...`), which map to `packages/<pkg>/src/...` in the
 monorepo. Each item is written to be pasted as a GitHub issue as-is.
 
+Items 1–10 come from that work. Items 11–15 are **not** i18n bugs — we ran into them while
+verifying the translated UI and then deploying it to a client environment, and they are the
+more severe half of this list: two fail-open filters, an unbounded index table, a re-index
+command that can leave an entity with no index, and two container-template defaults that make
+a first deployment fail or crawl. Each is backed by measurements from a real installation.
+
 Companion PR: the translations themselves (see `REPORT.md` in this directory) — 1319
 values across 19 dictionaries.
 
@@ -351,6 +357,166 @@ be resolved, still filter — scope `fetchDealIdsMatchingAssociations` by `tenan
 association filter that cannot be applied should return no rows, never all rows. Worth a
 regression test that requests `?personId=` with `orgId=null` and asserts the result is
 narrowed.
+
+---
+
+## 12. `search_tokens` has no uniqueness guard, so a re-index race multiplies every token
+
+**Title:** `search_tokens` grows without bound — concurrent re-index paths each commit a full duplicate token set
+
+Found on two independent installations. Severity is operational rather than functional: the
+data stays correct, the table does not.
+
+Measured state before intervention:
+
+| | local dev | client environment |
+|---|---|---|
+| `search_tokens` rows | ~58 M | **32 898 009** |
+| table size | 13 GB | **13 GB** |
+| whole database | 24 GB | 13.1 GB |
+| rows that justify it | — | 800 messages + ~2 600 other records |
+
+On the client environment that is **~12 350 distinct tokens per message stored three times
+over**. After deduplicating, the entire database went from 13.1 GB to **118 MB**.
+
+**Mechanism.** A single write fans out into several near-simultaneous re-index paths: the
+`query_index.upsert_one` subscriber calls `reindexSearchTokensForRecord` *and* emits
+`search.index_record`, which re-runs the token strategy. Each path does DELETE-before-INSERT
+in its own transaction, but `search_tokens` carries no unique constraint. At first-index
+there are no rows to lock, so under READ COMMITTED every concurrent DELETE sees an empty set
+and every INSERT commits its full token set. We consistently observed exactly ~3 identical
+copies of each `(entity_type, entity_id, field, token_hash)` within a 1–2 s window. Nothing
+ever prunes them, so the table only grows.
+
+**Suggested fix** — a partial-safe UNIQUE index makes the database reject the duplicate, and
+the losing racer's INSERT fails with `unique_violation`, which every write path already
+tolerates (the deferred rebuild is fire-and-forget via `recordIndexerError`; the strategy
+runs off the event bus). Outcome: one clean copy, no user-visible change.
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS search_tokens_dedup_uidx
+  ON search_tokens (
+    entity_type, entity_id, field, token_hash,
+    COALESCE(organization_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    COALESCE(tenant_id,       '00000000-0000-0000-0000-000000000000'::uuid)
+  );
+```
+
+`COALESCE` matters: a bare multi-column UNIQUE treats NULLs as distinct on PG < 15, which
+would let scope-less duplicates through. Shipping this as a migration needs care on existing
+installations — ours had to be deduplicated first (we truncated and re-indexed) because
+building a UNIQUE index over a table that already holds duplicates fails.
+
+Worth fixing at the source too: two independent code paths re-indexing the same record on one
+write is wasted work even with the index in place.
+
+---
+
+## 13. `mergeIdFilter` cannot express "nothing matched", so interceptor-based narrowing is fail-open
+
+**Title:** An empty `ids` list widens a CRUD list instead of emptying it
+
+`packages/shared/src/lib/crud/ids.ts:56`:
+
+```ts
+export function mergeIdFilter(existingFilters, parsedIds) {
+  if (parsedIds.length === 0) return existingFilters   // ← no narrowing applied
+```
+
+The documented extension point for narrowing a CRUD list is rewriting `query.ids` from a
+`before` interceptor (`API Interceptors`: *"For filtering: rewrite `query.ids`"*). That
+contract has no way to say **"the filter matched zero rows"**: writing `ids=''` is
+indistinguishable from "no id filter", so the response comes back **unfiltered**.
+
+Any interceptor that narrows by a computed set is therefore fail-open in exactly the case
+where correctness matters most. We hit this while working around issue 11 and had to send a
+syntactically valid but non-existent sentinel UUID to force an empty result — a workaround
+every integrator will have to reinvent.
+
+Two ways out, either is fine:
+
+- let `before` return an explicit empty-result signal (e.g. `{ ok: true, empty: true }`), or
+- distinguish "absent" from "present but empty" — when `ids` is present and parses to zero
+  valid entries, install `id: { $in: [] }`.
+
+Note the second also fixes a subtler case: a caller passing `?ids=` with only malformed
+UUIDs currently gets the full list rather than nothing.
+
+Same reasoning as issue 11 — a filter that cannot be satisfied should return no rows, never
+all rows.
+
+---
+
+## 14. `query_index reindex` dies on large payloads and takes the whole run with it
+
+**Title:** Re-indexing `audit_logs:action_log` exhausts the heap at 484 rows; one failing entity aborts every remaining entity
+
+Two separate problems, same command.
+
+**a) Memory.** `yarn mercato query_index reindex` reproducibly died on `audit_logs:action_log`
+with **484 rows**:
+
+```
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed
+[...] 3057.4 (3064.8) -> 3056.8 (3069.8) MB
+```
+
+3 GB for 484 rows means the batch is materialised and tokenised in memory; that entity stores
+full change payloads (undo snapshots), so a handful of rows is a lot of JSON. Every other
+entity we re-indexed — including `activities:activity` at 1 763 rows and `messages:message` at
+800 — completed fine, so the row count is not the driver; payload size is. Passing
+`--partitions 1 --batch 10` is the workaround, but the default should not depend on operators
+discovering it.
+
+**b) Blast radius.** Without `--entity`, the command iterates every registered entity
+(`packages/core/src/modules/query_index/cli.ts:725-731`) and a failure aborts the run, so the
+~185 entities queued behind the failing one never get processed. Worse, each entity starts
+with `Purging existing index rows for <entity>` — so the entity that dies is left with its
+index **purged and not rebuilt**. Our first run stopped at entity 18 of 203 and left
+`audit_logs:action_log` with an empty index; `indexer_status_logs` showed two
+`Reindex started` entries and no `Reindex completed`, which is how we spotted it.
+
+Suggestions: stream/chunk the source rows instead of holding a batch, isolate per-entity
+failures (log and continue rather than abort), and either purge inside the same transaction
+as the rebuild or purge only after the rebuild succeeds, so a crash cannot leave an entity
+with no index at all.
+
+---
+
+## 15. Container template: the recursive `chown` dominates build time, and the build heap is too small
+
+**Title:** `chown -R` costs ~37 min of a 58 min image build; `--max-old-space-size=4096` no longer fits the typecheck
+
+Applies if the app Dockerfile is still the one generated by `create-mercato-app` — ours
+matches it apart from these two lines.
+
+**a) `chown -R`.** Measured on a client host (8 cores, 15 GB RAM), full image build 3488 s:
+
+| step | time |
+|---|---|
+| `yarn generate` | 141 s |
+| `next build` incl. typecheck | 536 s |
+| **`RUN adduser && chown -R omuser:omuser /app`** | **2235 s** |
+| exporting layers | 443 s |
+
+The recursive chown takes **more than four times the actual build**. It rewrites ownership
+across the whole ~5 GB tree (`node_modules` dominates) and on overlayfs every chown forces a
+copy-up into the upper layer, so it also duplicates those bytes in the image. Creating the
+user before the copies and passing `--chown` on each `COPY` sets ownership as part of the copy
+at no cost. `node_modules` can stay root-owned — the runtime only reads it, and the install
+leaves world-readable modes.
+
+**b) Build heap.** `RUN NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" yarn build`
+fails on 0.6.6 once an app has a normal number of modules: Next reports
+`✓ Compiled successfully`, then the separate TypeScript worker (it inherits `NODE_OPTIONS`)
+aborts with `Ineffective mark-compacts near heap limit` and `SIGABRT`, failing the whole
+image. With nine entries in `transpilePackages` the type graph simply exceeds 4 GB. Raising it
+to 8192 fixed it (typecheck then took 536 s). Better still as an `ARG` so memory-tight hosts
+can dial it down without editing the template.
+
+Both are one-line changes in the template and each saves every downstream user a long,
+confusing debugging session — the failure mode of (b) in particular looks like a broken build,
+not an out-of-memory condition, because the compile step reports success first.
 
 ---
 
